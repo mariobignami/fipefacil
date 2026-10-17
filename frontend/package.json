@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node server/index.js",
+    "mock:api": "node server/mockPlateApi.js",
     "start": "node server/index.js",
     "browser:install": "playwright install chromium",
     "browser:install:deps": "playwright install --with-deps chromium",

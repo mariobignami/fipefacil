@@ -243,8 +243,8 @@ export default function App() {
 
       <footer className="app-footer">
         <p>
-          Dados FIPE por <a href="https://fipe.parallelum.com.br" target="_blank" rel="noopener noreferrer">fipe.parallelum.com.br</a> e consulta por placa via
-          {' '}<a href="https://www.tabelafipebrasil.com/placa" target="_blank" rel="noopener noreferrer">tabelafipebrasil.com/placa</a>.
+          Dados FIPE por <a href="https://fipe.parallelum.com.br" target="_blank" rel="noopener noreferrer">fipe.parallelum.com.br</a>.
+          A fonte dos dados do veículo aparece no cartão do resultado.
         </p>
       </footer>
     </div>

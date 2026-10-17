@@ -30,7 +30,7 @@ function nomeFonte(url) {
   try {
     return new URL(url).host.replace(/^www\./, '');
   } catch {
-    return 'tabelafipebrasil.com';
+    return 'fonte de dados';
   }
 }
 
