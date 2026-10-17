@@ -233,4 +233,22 @@ Este projeto é de código aberto e está disponível para uso pessoal e educaci
 | `BROWSER_UNAVAILABLE` (500) | Falha ao iniciar o Chromium **ou** ao conectar no navegador remoto | Confira `PLATE_BROWSER_WS_ENDPOINT`/token, ou rode `npm run browser:install:deps` no modo local |
 | `BACKEND_NOT_CONFIGURED` no navegador | Build do frontend sem `VITE_PLATE_API_BASE` | Configure a variable no GitHub Actions e refaça o deploy |
 | `NETWORK_ERROR` no navegador | Backend fora do ar ou CORS bloqueado | Confira a URL do backend e a variável `ALLOWED_ORIGINS` |
+| Primeira consulta lenta (~30–60 s) | Backend hibernado (plano free do Render) | Configure keep-alive com UptimeRobot (veja abaixo) |
 | Primeira consulta lenta (~3–5 s) | Abertura/reuso do navegador | Normal; as consultas seguintes usam cache (e o modo remoto não reinicia o navegador) |
+
+## 🔔 Keep-Alive para Evitar Hibernação
+
+O plano free do Render hiberna após 15 min sem uso. Para evitar isso, configure um monitor de uptime gratuito:
+
+### Usando UptimeRobot
+
+1. Acesse [uptimerobot.com](https://uptimerobot.com) e crie uma conta gratuita
+2. Clique em **"Add New Monitor"**
+3. Configure:
+   - **Monitor Type**: HTTP(s)
+   - **URL**: `https://fipefacil-api.onrender.com/ping`
+   - **Monitoring Interval**: 10-14 minutos (menor que 15 min de hibernação)
+   - **Alert Contacts**: seu email (opcional)
+4. Clique em **"Create Monitor"**
+
+O UptimeRobot fará ping a cada 10-14 min, mantendo o backend ativo e evitando o cold start de 30-60s.

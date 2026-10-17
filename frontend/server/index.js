@@ -77,6 +77,11 @@ app.get('/', (_req, res) => {
   });
 });
 
+// Endpoint leve para keep-alive (usado por UptimeRobot)
+app.get('/ping', (_req, res) => {
+  res.send('pong');
+});
+
 // Pré-aquecimento: abre o navegador enquanto o usuário ainda está digitando,
 // para a consulta em si não pagar os ~5s de abertura da sessão.
 app.get('/api/warmup', async (_req, res) => {
