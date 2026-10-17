@@ -17,6 +17,13 @@ const {
   browserMode,
 } = require('./plateFetcher.js');
 
+const {
+  PlateApiError,
+  isPlateApiConfigured,
+  fetchPlateFromApi,
+  fetchApiBalance,
+} = require('./plateApiProvider.js');
+
 const app = express();
 
 // Origens permitidas (separadas por vírgula). Padrão: GitHub Pages do projeto.
@@ -39,6 +46,18 @@ app.use(cors({
 app.use(express.json());
 
 const PORT = process.env.PORT || 3001;
+
+// Como a placa é consultada:
+//   api    -> API dedicada (sem navegador, sem proxy). Requer PLATE_API_TOKEN.
+//   scrape -> navegador headless resolvendo o Cloudflare (caminho antigo).
+//   auto   -> usa a API quando houver token; senão, cai no scraping. (padrão)
+const PLATE_PROVIDER = String(process.env.PLATE_PROVIDER || 'auto').toLowerCase();
+
+function resolvePlateProvider() {
+  if (PLATE_PROVIDER === 'api') return 'api';
+  if (PLATE_PROVIDER === 'scrape') return 'scrape';
+  return isPlateApiConfigured() ? 'api' : 'scrape';
+}
 
 // Cache em memória: evita abrir o navegador remoto para a mesma placa em
 // consultas repetidas. Os dados de veículo praticamente não mudam e os valores
@@ -67,19 +86,149 @@ function writeCache(plate, payload) {
   }
 }
 
+/**
+ * Traduz os erros dos dois caminhos (API e scraping) em respostas HTTP.
+ * Fica num só lugar para os dois providers responderem de forma consistente.
+ */
+function respondPlateError(res, error, { provider } = {}) {
+  console.error('[plate-proxy] ERRO NA CONSULTA:', {
+    provider,
+    name: error?.name,
+    code: error?.code,
+    message: error?.message,
+    meta: error?.meta,
+  });
+
+  // ---------- caminho por API de placa ----------
+  if (error instanceof PlateApiError) {
+    const mapa = {
+      INVALID_PLATE: [
+        400,
+        'INVALID_PLATE',
+        'Placa inválida. Use um formato válido, como ABC1234 ou ABC1D23.',
+      ],
+      PLATE_NOT_FOUND: [404, 'PLATE_NOT_FOUND', 'Placa não encontrada na fonte de dados.'],
+      PLATE_API_NOT_CONFIGURED: [
+        503,
+        'PLATE_API_NOT_CONFIGURED',
+        'O serviço de consulta de placa não está configurado no servidor.',
+      ],
+      PLATE_API_UNAUTHORIZED: [
+        500,
+        'PLATE_API_UNAUTHORIZED',
+        'O serviço de consulta de placa está com credenciais inválidas. Avise o suporte.',
+      ],
+      PLATE_API_RATE_LIMITED: [
+        429,
+        'PLATE_API_RATE_LIMITED',
+        'O limite de consultas foi atingido. Tente novamente mais tarde.',
+      ],
+      PLATE_API_TIMEOUT: [
+        504,
+        'PLATE_API_TIMEOUT',
+        'A consulta demorou mais do que o esperado. Tente novamente.',
+      ],
+    };
+
+    const [status, code, message] = mapa[error.code] || [
+      503,
+      'PLATE_API_UNAVAILABLE',
+      'Falha ao consultar o serviço de placa. Verifique a conexão e tente novamente.',
+    ];
+
+    return res.status(status).json({
+      error: { code, message },
+      diagnostic: { provider: 'api', details: error.meta || null },
+    });
+  }
+
+  // ---------- caminho por scraping (navegador headless) ----------
+  const isPlateFetchError = error instanceof PlateFetchError;
+
+  if (isPlateFetchError && error.code === 'SOURCE_RATE_LIMITED') {
+    return res.status(429).json({
+      error: {
+        code: 'SOURCE_RATE_LIMITED',
+        message:
+          'A fonte limitou temporariamente as consultas. Aguarde alguns minutos e tente novamente.',
+      },
+      diagnostic: {
+        details: error.meta || null,
+      },
+    });
+  }
+
+  if (isPlateFetchError && error.code === 'SOURCE_BLOCKED') {
+    return res.status(503).json({
+      error: {
+        code: 'SOURCE_BLOCKED',
+        message:
+          'A fonte de dados está bloqueando as consultas automáticas (Cloudflare). Tente novamente em instantes.',
+      },
+
+      diagnostic: {
+        source: SOURCE_URL,
+        details: error.meta || null,
+      },
+    });
+  }
+
+  if (isPlateFetchError && error.code === 'BROWSER_UNAVAILABLE') {
+    return res.status(500).json({
+      error: {
+        code: 'BROWSER_UNAVAILABLE',
+        message:
+          'O servidor não conseguiu iniciar o navegador necessário para consultar a placa.',
+      },
+
+      diagnostic: {
+        details: error.meta || null,
+      },
+    });
+  }
+
+  const isTimeout =
+    error?.name === 'AbortError' ||
+    (isPlateFetchError && error.code === 'SOURCE_TIMEOUT');
+
+  return res.status(503).json({
+    error: {
+      code: isTimeout ? 'SOURCE_TIMEOUT' : 'SOURCE_UNAVAILABLE',
+
+      message: isTimeout
+        ? 'A consulta demorou mais do que o esperado. Tente novamente.'
+        : 'Falha ao consultar a fonte de dados. Verifique a conexão e tente novamente.',
+    },
+
+    diagnostic: {
+      details: error?.meta || null,
+    },
+  });
+}
+
 app.get('/', (_req, res) => {
+  const provider = resolvePlateProvider();
+
   res.json({
     status: 'ok',
     service: 'fipefacil-api',
     diagnostic: true,
     source: SOURCE_URL,
-    browserMode: browserMode(),
+    plateProvider: provider,
+    plateApiConfigured: isPlateApiConfigured(),
+    // Só faz sentido no caminho de scraping: é ele que abre um navegador.
+    browserMode: provider === 'scrape' ? browserMode() : 'não usado (provider api)',
   });
 });
 
 // Pré-aquecimento: abre o navegador enquanto o usuário ainda está digitando,
 // para a consulta em si não pagar os ~5s de abertura da sessão.
+// No caminho por API não existe sessão para preparar, então é um no-op.
 app.get('/api/warmup', async (_req, res) => {
+  if (resolvePlateProvider() === 'api') {
+    return res.json({ status: 'ok', provider: 'api', warmed: false, reason: 'not_needed' });
+  }
+
   try {
     const result = await warmup();
     return res.json({ status: 'ok', ...result });
@@ -89,6 +238,30 @@ app.get('/api/warmup', async (_req, res) => {
       status: 'error',
       code: error?.code || 'WARMUP_FAILED',
       message: error?.message,
+    });
+  }
+});
+
+// Monitoramento do consumo do plano da API de placa (quantas consultas restam).
+app.get('/api/quota', async (_req, res) => {
+  if (!isPlateApiConfigured()) {
+    return res.status(503).json({
+      error: {
+        code: 'PLATE_API_NOT_CONFIGURED',
+        message: 'O serviço de consulta de placa não está configurado no servidor.',
+      },
+    });
+  }
+
+  try {
+    const saldo = await fetchApiBalance();
+    return res.json({ status: 'ok', remaining: saldo.remaining });
+  } catch (error) {
+    return res.status(error?.code === 'PLATE_API_UNAUTHORIZED' ? 500 : 503).json({
+      error: {
+        code: error?.code || 'PLATE_API_UNAVAILABLE',
+        message: error?.message || 'Não foi possível consultar o saldo do plano.',
+      },
     });
   }
 });
@@ -126,6 +299,29 @@ app.get('/api/placa', async (req, res) => {
     return res.json({ ...cached, meta: { ...cached.meta, cached: true } });
   }
 
+  const provider = resolvePlateProvider();
+
+  // ---------- caminho rápido: API dedicada (sem navegador, sem proxy) ----------
+  if (provider === 'api') {
+    console.log(
+      `[plate-proxy] Nova consulta | provider=api | placa=${normalizedPlate}`
+    );
+
+    try {
+      const payload = await fetchPlateFromApi(normalizedPlate);
+      writeCache(normalizedPlate, payload);
+
+      console.log(
+        `[plate-proxy] Consulta concluída via API em ${payload.meta?.durationMs ?? '?'} ms.`
+      );
+
+      return res.json(payload);
+    } catch (error) {
+      return respondPlateError(res, error, { provider: 'api' });
+    }
+  }
+
+  // ---------- caminho antigo: scraping com navegador headless ----------
   console.log('========================================');
   console.log('[plate-proxy] Nova consulta');
   console.log('[plate-proxy] Placa:', normalizedPlate);
@@ -206,78 +402,7 @@ app.get('/api/placa', async (req, res) => {
     return res.json(payload);
 
   } catch (error) {
-    const isPlateFetchError = error instanceof PlateFetchError;
-
-    console.error(
-      '[plate-proxy] ERRO NA CONSULTA:'
-    );
-
-    console.error({
-      name: error?.name,
-      code: error?.code,
-      message: error?.message,
-      meta: error?.meta,
-    });
-
-    if (isPlateFetchError && error.code === 'SOURCE_RATE_LIMITED') {
-      return res.status(429).json({
-        error: {
-          code: 'SOURCE_RATE_LIMITED',
-          message:
-            'A fonte limitou temporariamente as consultas. Aguarde alguns minutos e tente novamente.',
-        },
-        diagnostic: {
-          details: error.meta || null,
-        },
-      });
-    }
-
-    if (isPlateFetchError && error.code === 'SOURCE_BLOCKED') {
-      return res.status(503).json({
-        error: {
-          code: 'SOURCE_BLOCKED',
-          message:
-            'A fonte de dados está bloqueando as consultas automáticas (Cloudflare). Tente novamente em instantes.',
-        },
-
-        diagnostic: {
-          source: SOURCE_URL,
-          details: error.meta || null,
-        },
-      });
-    }
-
-    if (isPlateFetchError && error.code === 'BROWSER_UNAVAILABLE') {
-      return res.status(500).json({
-        error: {
-          code: 'BROWSER_UNAVAILABLE',
-          message:
-            'O servidor não conseguiu iniciar o navegador necessário para consultar a placa.',
-        },
-
-        diagnostic: {
-          details: error.meta || null,
-        },
-      });
-    }
-
-    const isTimeout =
-      error?.name === 'AbortError' ||
-      (isPlateFetchError && error.code === 'SOURCE_TIMEOUT');
-
-    return res.status(503).json({
-      error: {
-        code: isTimeout ? 'SOURCE_TIMEOUT' : 'SOURCE_UNAVAILABLE',
-
-        message: isTimeout
-          ? 'A consulta demorou mais do que o esperado. Tente novamente.'
-          : 'Falha ao consultar a fonte de dados. Verifique a conexão e tente novamente.',
-      },
-
-      diagnostic: {
-        details: error?.meta || null,
-      },
-    });
+    return respondPlateError(res, error, { provider: 'scrape' });
   }
 });
 
@@ -288,13 +413,20 @@ const server = app.listen(
     console.log(
       `[plate-proxy] Running on port ${PORT}`
     );
-    console.log(
-      `[plate-proxy] Navegador: ${
-        browserMode() === 'remote'
-          ? 'remoto via CDP (PLATE_BROWSER_WS_ENDPOINT)'
-          : 'local (Chromium do Playwright)'
-      }`
-    );
+
+    const provider = resolvePlateProvider();
+
+    if (provider === 'api') {
+      console.log('[plate-proxy] Provider: API de placa (sem navegador, sem proxy)');
+    } else {
+      console.log(
+        `[plate-proxy] Provider: scraping | Navegador: ${
+          browserMode() === 'remote'
+            ? 'remoto via CDP (PLATE_BROWSER_WS_ENDPOINT)'
+            : 'local (Chromium do Playwright)'
+        }`
+      );
+    }
   }
 );
 

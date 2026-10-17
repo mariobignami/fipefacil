@@ -68,19 +68,75 @@ Frontend em `http://localhost:5173` e backend/proxy em `http://localhost:3001`.
 > estiver baixado, rode `npm run browser:install` — o backend também cai
 > automaticamente para o Chrome/Edge instalado na máquina, se houver.
 
-## 📦 Deploy
+## � Consulta por placa: dois caminhos
+
+O backend suporta **dois providers**, escolhidos pela variável `PLATE_PROVIDER`
+(`api` | `scrape` | `auto` — padrão `auto`):
+
+| Provider | Como funciona | Precisa de | Quando usar |
+| --- | --- | --- | --- |
+| **`api`** ⭐ | uma chamada HTTP a uma API de placa (ex.: [apiplacas.com.br](https://apiplacas.com.br/), antiga WDAPI) | token pago/freemium | **recomendado**: sem navegador, sem proxy, roda em serverless |
+| **`scrape`** | navegador headless resolvendo o desafio do Cloudflare em `tabelafipebrasil.com` | Chromium **e** proxy residencial | legado |
+| **`auto`** (padrão) | usa `api` quando `PLATE_API_TOKEN` existir; senão `scrape` | — | transição |
+
+O payload entregue ao frontend é **idêntico** nos dois casos, então a interface
+não muda nada.
+
+### Usando o provider `api`
+
+```bash
+cd frontend
+cp .env.example .env      # preencha PLATE_API_TOKEN=...
+npm run server
+```
+
+Confirme em `http://localhost:3001/` → deve responder `"plateProvider": "api"`.
+
+Com esse provider **não são necessários**: Playwright, Chromium, Browserless,
+proxy residencial, Docker — nem um host que rode processos. Qualquer função
+serverless atende (veja a pasta `worker/`).
+
+Para conferir quantas consultas restam no plano: `GET /api/quota`.
+
+> Todas as variáveis de ambiente do backend estão documentadas em
+> `frontend/.env.example`.
+
+## �📦 Deploy
 
 O projeto tem **duas partes** e cada uma vai para um lugar diferente:
 
 | Parte | O que é | Onde roda |
 | --- | --- | --- |
 | Frontend (React) | arquivos estáticos | **GitHub Pages** (já automatizado) |
-| Backend (`/api/placa`) | Node + Chromium (scraping) | precisa de um host que rode processos, ex.: **Render** |
+| Backend com `PLATE_PROVIDER=api` | função HTTP leve, sem navegador | **Cloudflare Worker** (plano grátis) — veja `worker/` |
+| Backend com `PLATE_PROVIDER=scrape` | Node + Chromium | precisa de um host que rode processos, ex.: **Render** |
 
 > ⚠️ O GitHub Pages **só serve arquivos estáticos** — ele não executa Node.js,
 > não roda navegador e não responde `/api/placa`. O GitHub Actions também não
 > serve para hospedar: ele só executa tarefas rápidas durante o build/deploy.
 > Sem um host para o backend, a consulta por placa não funciona em produção.
+
+### Backend no Cloudflare Worker (recomendado, sem navegador)
+
+Só faz sentido com `PLATE_PROVIDER=api`. É **o caminho que dispensa Render,
+Browserless, Chromium e proxy residencial**.
+
+```bash
+cd worker
+npm install
+npx wrangler login
+npx wrangler secret put PLATE_API_TOKEN   # cole o token da API de placa
+npm run deploy
+```
+
+Depois use a URL gerada (ex.: `https://fipefacil-api.SEU-USUARIO.workers.dev`)
+como `VITE_PLATE_API_BASE` no build do frontend (mesma variable do workflow).
+
+Teste o diagnóstico: `https://fipefacil-api.SEU-USUARIO.workers.dev/` deve
+responder `{"status":"ok","runtime":"cloudflare-worker","plateApiConfigured":true,...}`.
+
+> 💡 O Worker já embute **cache de borda de 6h por placa**: repetir a mesma
+> consulta não gasta cota do plano.
 
 ### Passo a passo do backend no Render (com Browserless)
 

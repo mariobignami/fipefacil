@@ -1,0 +1,16 @@
+{
+  "name": "fipefacil-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend da consulta por placa do FipeFácil, rodando como Cloudflare Worker.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secret:token": "wrangler secret put PLATE_API_TOKEN",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}

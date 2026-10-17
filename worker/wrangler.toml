@@ -1,0 +1,33 @@
+# Cloudflare Worker — backend da consulta por placa do FipeFácil.
+#
+# Por que Worker e não Render:
+#   - não hiberna (o plano free do Render dorme após 15 min e a 1ª consulta
+#     volta a gastar 30–60s);
+#   - não precisa de Chromium nem de proxy residencial;
+#   - plano gratuito: 100.000 requisições/dia.
+#
+# Como publicar:
+#   1. npm install
+#   2. npx wrangler login
+#   3. npx wrangler secret put PLATE_API_TOKEN     # cole o token da API de placa
+#   4. npm run deploy
+#   5. Use a URL gerada como VITE_PLATE_API_BASE no build do frontend.
+
+name = "fipefacil-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Observabilidade básica (logs no dashboard).
+[observability]
+enabled = true
+
+[vars]
+# Origens liberadas no CORS (separadas por vírgula). Inclua o seu localhost
+# para testar em desenvolvimento.
+ALLOWED_ORIGINS = "https://mariobignami.github.io"
+
+# Base da API de placa. Deixe comentado para usar o padrão.
+# PLATE_API_BASE_URL = "https://wdapi2.com.br"
+
+# ⚠️ NUNCA coloque o token aqui — este arquivo vai para o Git.
+# Use: npx wrangler secret put PLATE_API_TOKEN
