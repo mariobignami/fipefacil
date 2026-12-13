@@ -1,6 +1,39 @@
+'use strict';
+
+/**
+ * Parser da consulta de placa do tabelafipebrasil.com.
+ *
+ * A fonte redesenhou a página (2026): os seletores antigos
+ * (.fipeTablePriceDetail, .fipe-desktop) sumiram e o parser anterior
+ * devolvia not_found para placa real. Esta versão trabalha em camadas,
+ * da mais específica para a mais genérica, para sobreviver a mudanças
+ * de layout:
+ *
+ *   1. Seletores antigos, se voltarem a existir.
+ *   2. Pares rótulo:valor genéricos (table, dl, li, div/p).
+ *   3. Fallback por texto (title e frase "corresponde a um ...").
+ *   4. Candidatos FIPE por blocos com código + valor, ou regex global.
+ *
+ * Regra de ouro: not_found só com texto explícito de "não encontrado"
+ * ou quando não há absolutamente nenhum sinal da placa. Se a página
+ * menciona a placa consultada mas nada foi parseado, o retorno é
+ * selector_changed — quebra de layout nunca é mascarada como placa
+ * inexistente.
+ */
+
 const cheerio = require('cheerio');
 
 const SOURCE_URL = 'https://www.tabelafipebrasil.com/placa';
+
+// Sem \b no fim: no HTML os blocos colam ("005508-5R$ 110.189,00").
+const FIPE_CODE_RE = /(?<![0-9])(\d{6}-\d)(?![0-9])/;
+const FIPE_CODE_RE_GLOBAL = /(?<![0-9])(\d{6}-\d)(?![0-9])/g;
+const MONEY_RE = /R\$\s*([\d.]+,\d{2})/;
+const MONEY_RE_GLOBAL = /R\$\s*([\d.]+,\d{2})/g;
+
+/* ------------------------------------------------------------------ */
+/* Placa                                                               */
+/* ------------------------------------------------------------------ */
 
 function normalizePlateInput(value) {
   return String(value || '')
@@ -9,335 +42,469 @@ function normalizePlateInput(value) {
 }
 
 function isValidPlate(value) {
-  return /^(?:[A-Z]{3}\d{4}|[A-Z]{3}\d[A-Z]\d{2})$/.test(value);
+  return /^(?:[A-Z]{3}\d{4}|[A-Z]{3}\d[A-Z]\d{2})$/.test(normalizePlateInput(value));
 }
 
-function cleanText(value) {
-  return String(value || '').replace(/\s+/g, ' ').trim();
+function buildPlateUrl(plate) {
+  return `${SOURCE_URL}/${normalizePlateInput(plate)}`;
 }
 
-function buildPlateUrl(value) {
-  const plate = normalizePlateInput(value);
-  return `${SOURCE_URL}/${encodeURIComponent(plate)}`;
+/* ------------------------------------------------------------------ */
+/* Texto / normalização                                                */
+/* ------------------------------------------------------------------ */
+
+function stripAccents(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
-/**
- * O site real também carrega o script do Cloudflare (`/cdn-cgi/challenge-platform/`),
- * então só consideramos "desafio" quando o conteúdo da FIPE não está presente.
- */
+function normKey(text) {
+  return stripAccents(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function cleanText(text) {
+  return String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function bodyText($) {
+  $('script, style, noscript, svg').remove();
+  return cleanText($('body').text());
+}
+
+/* ------------------------------------------------------------------ */
+/* Cloudflare / conteúdo FIPE                                          */
+/* ------------------------------------------------------------------ */
+
 function hasFipeContent(html) {
-  return /fipetablepricedetail|fipe-desktop|fipe/i.test(String(html || ''));
+  if (!html || typeof html !== 'string') return false;
+  if (/fipeTablePriceDetail|fipe-desktop|fipeLogoIMG/i.test(html)) return true;
+  if (FIPE_CODE_RE.test(html) && MONEY_RE.test(html)) return true;
+  // "Tabela FIPE" acompanhada de um valor em reais nas proximidades.
+  const text = stripAccents(html.replace(/<[^>]*>/g, ' '));
+  const idx = text.toLowerCase().indexOf('tabela fipe');
+  if (idx !== -1) {
+    const window = text.slice(Math.max(0, idx - 200), idx + 800);
+    if (MONEY_RE.test(window)) return true;
+  }
+  return false;
 }
 
-/**
- * Detecta a página de desafio do Cloudflare ("Just a moment..."), que a fonte
- * usa para bloquear clientes que não executam JavaScript.
- */
 function isCloudflareChallenge(html, headers) {
-  const mitigated = headers?.get
-    ? headers.get('cf-mitigated')
-    : headers?.['cf-mitigated'];
+  if (headers) {
+    let mitigated = '';
+    try {
+      mitigated =
+        typeof headers.get === 'function'
+          ? headers.get('cf-mitigated') || ''
+          : headers['cf-mitigated'] || headers['CF-Mitigated'] || '';
+    } catch (_) {
+      mitigated = '';
+    }
+    if (/challenge/i.test(String(mitigated))) return true;
+  }
 
-  if (mitigated === 'challenge') return true;
-
-  const body = String(html || '');
-  if (!body) return false;
-
-  const lower = body.toLowerCase();
+  if (!html || typeof html !== 'string') return false;
+  const lower = html.toLowerCase();
 
   if (lower.includes('just a moment')) return true;
-  if (lower.includes('enable javascript and cookies to continue')) return true;
+  if (lower.includes('enable javascript and cookies')) return true;
   if (lower.includes('cf_chl_opt')) return true;
-  if (lower.includes('challenge-form') || lower.includes('cf-chl-')) return true;
+  if (lower.includes('challenge-form')) return true;
+  if (lower.includes('attention required') && lower.includes('cloudflare')) return true;
 
-  // Script do Cloudflare presente, mas a página nem chegou na FIPE.
-  if (
-    lower.includes('/cdn-cgi/challenge-platform/') &&
-    !hasFipeContent(body)
-  ) {
+  // O script da plataforma de desafio também aparece em páginas normais
+  // servidas atrás do Cloudflare; só conta como desafio se não houver
+  // conteúdo FIPE de verdade na página.
+  if (lower.includes('/cdn-cgi/challenge-platform/') && !hasFipeContent(html)) {
     return true;
   }
 
   return false;
 }
 
-function normalizeKey(value) {
-  return cleanText(value)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+/* ------------------------------------------------------------------ */
+/* Ranking de candidatos FIPE                                          */
+/* ------------------------------------------------------------------ */
+
+// Tokens que diferenciam versões quase idênticas (câmbio/portas). Se os
+// candidatos do topo só diferem por eles, o resultado é ambíguo.
+const AMBIGUITY_TOKENS = new Set([
+  'mec', 'manual', 'aut', 'automatico', 'automatica', 'cvt', 'dsg', 'tiptronic',
+  'powershift', 'dualogic', 'imotion', 'easytronic', 'amt', 'at', 'mt',
+  '2p', '3p', '4p', '5p', '2portas', '3portas', '4portas', '5portas',
+]);
+
+// Abreviações comuns na ficha da placa vs nome completo da versão FIPE.
+const TOKEN_ALIASES = {
+  hl: 'highline',
+  cl: 'comfortline',
+  gl: 'trendline',
+  at: 'aut',
+  mt: 'mec',
+};
+
+function tokenize(text) {
+  return normKey(text)
+    .split(' ')
+    .filter((t) => t && !/^\d+$/.test(t))
+    .map((t) => TOKEN_ALIASES[t] || t);
 }
 
-function findDetail(details, possibleKeys) {
-  for (const key of possibleKeys) {
-    if (details[key]) return details[key];
-  }
-  return '';
+function scoreModelMatch(vehicleModel, candidateModel) {
+  const wanted = tokenize(vehicleModel);
+  const offered = new Set(tokenize(candidateModel));
+  if (!wanted.length || !offered.size) return { score: 0, matchedTokens: [] };
+
+  const matchedTokens = wanted.filter((t) => offered.has(t));
+  // Cobertura dos tokens do veículo, com leve penalidade por tokens
+  // extras do candidato (versão mais específica que a do veículo).
+  const extra = [...offered].filter((t) => !wanted.includes(t)).length;
+  const score = matchedTokens.length / wanted.length - extra * 0.01;
+  return { score: Math.max(0, Math.round(score * 1000) / 1000), matchedTokens };
 }
 
-function parseDetailTable($, warnings) {
-  const details = {};
-  const table = $('.fipeTablePriceDetail');
+function rankFipeRows(rows, vehicleModel) {
+  const ranked = (rows || []).map((row) => {
+    const { score, matchedTokens } = scoreModelMatch(vehicleModel, row.model);
+    return { ...row, matchScore: score, matchedTokens };
+  });
 
-  if (!table.length) {
-    warnings.push('Estrutura principal de detalhes não encontrada; tentando fallback.');
+  ranked.sort((a, b) => b.matchScore - a.matchScore);
+
+  if (ranked.length) {
+    const top = ranked[0];
+    const topCore = tokenize(top.model).filter((t) => !AMBIGUITY_TOKENS.has(t)).join(' ');
+    let ambiguous = 0;
+    for (let i = 1; i < ranked.length; i += 1) {
+      const row = ranked[i];
+      if (row.matchScore < top.matchScore) break;
+      const core = tokenize(row.model).filter((t) => !AMBIGUITY_TOKENS.has(t)).join(' ');
+      if (core === topCore) ambiguous += 1;
+    }
+    top.ambiguousCount = ambiguous;
   }
 
-  const rows = table.length ? table.find('tr') : $('table tr');
+  return ranked;
+}
 
-  rows.each((_, element) => {
-    const cells = $(element).find('td');
-    if (cells.length < 2) return;
+/* ------------------------------------------------------------------ */
+/* Extração: ficha do veículo                                          */
+/* ------------------------------------------------------------------ */
 
-    const key = normalizeKey($(cells[0]).text().replace(':', ''));
-    const value = cleanText($(cells[cells.length - 1]).text());
-    if (key && value && !details[key]) {
-      details[key] = value;
+const LABEL_TO_FIELD = {
+  marca: 'brand',
+  fabricante: 'brand',
+  modelo: 'model',
+  versao: 'model',
+  ano: 'year',
+  'ano modelo': 'year',
+  'ano do modelo': 'year',
+  'ano fabricacao': 'manufactureYear',
+  'ano de fabricacao': 'manufactureYear',
+  cor: 'color',
+  combustivel: 'fuel',
+  chassi: 'chassis',
+  'final do chassi': 'chassis',
+  uf: 'state',
+  estado: 'state',
+  municipio: 'city',
+  cidade: 'city',
+  importado: 'imported',
+  categoria: 'category',
+  'tipo de veiculo': 'category',
+  tipo: 'category',
+  especie: 'species',
+  segmento: 'segment',
+  cilindrada: 'engineSize',
+  cilindradas: 'engineSize',
+  motor: 'engineSize',
+  potencia: 'power',
+  passageiros: 'passengers',
+  'numero de passageiros': 'passengers',
+  placa: 'plate',
+};
+
+function emptyVehicle(plate) {
+  return {
+    plate: plate || '',
+    brand: '',
+    brandLogo: '',
+    model: '',
+    year: '',
+    manufactureYear: '',
+    color: '',
+    fuel: '',
+    category: '',
+    species: '',
+    segment: '',
+    engineSize: '',
+    power: '',
+    passengers: '',
+    imported: '',
+    chassis: '',
+    city: '',
+    state: '',
+  };
+}
+
+function applyLabel(vehicle, rawLabel, rawValue) {
+  const field = LABEL_TO_FIELD[normKey(rawLabel)];
+  const value = cleanText(rawValue);
+  if (!field || !value || value.length > 120) return false;
+  // "Ano" sozinho às vezes é fabricação; "Ano Modelo" sempre vence para year.
+  if (field === 'year' && vehicle.year && normKey(rawLabel) === 'ano') {
+    if (!vehicle.manufactureYear) vehicle.manufactureYear = value;
+    return true;
+  }
+  if (!vehicle[field]) vehicle[field] = value;
+  return true;
+}
+
+/** Camada 1: seletores antigos. */
+function extractLegacy($, vehicle) {
+  let found = false;
+
+  $('.fipeTablePriceDetail tr, .fipe-desktop tr').each((_, tr) => {
+    const cells = $(tr).find('td, th');
+    if (cells.length >= 2) {
+      const label = cleanText($(cells[0]).text());
+      const value = cleanText($(cells[1]).text());
+      if (applyLabel(vehicle, label, value)) found = true;
     }
   });
 
-  return details;
+  const logo = $('img.fipeLogoIMG').attr('src');
+  if (logo) vehicle.brandLogo = logo;
+
+  return found;
 }
 
-function parseFipeRows($, warnings) {
-  const rows = [];
-  const desktopTable = $('.fipe-desktop');
-  let dataRows = desktopTable.find('tr');
+/** Camada 2: pares rótulo:valor genéricos. */
+function extractLabelPairs($, vehicle) {
+  let found = false;
 
-  if (!desktopTable.length) {
-    warnings.push('Tabela de FIPE por ano não encontrada; tentando fallback.');
-    const fallback = $('table').filter((_, tableEl) => {
-      const header = normalizeKey($(tableEl).find('tr').first().text());
-      return header.includes('codigo fipe') && header.includes('modelo');
-    }).first();
-    dataRows = fallback.find('tr');
-  }
+  // table tr td/th
+  $('table tr').each((_, tr) => {
+    const cells = $(tr).children('td, th');
+    if (cells.length >= 2) {
+      const label = cleanText($(cells[0]).text()).replace(/:$/, '');
+      const value = cleanText($(cells[1]).text());
+      if (applyLabel(vehicle, label, value)) found = true;
+    }
+  });
 
-  dataRows.each((index, row) => {
-    if (index === 0) return;
-    const cells = $(row).find('td');
-    if (cells.length < 3) return;
-
-    rows.push({
-      code: cleanText($(cells[0]).text()),
-      model: cleanText($(cells[1]).text()),
-      value: cleanText($(cells[2]).text()),
+  // dl dt/dd
+  $('dl').each((_, dl) => {
+    const dts = $(dl).find('dt');
+    dts.each((i, dt) => {
+      const dd = $(dt).next('dd');
+      if (dd.length && applyLabel(vehicle, cleanText($(dt).text()), cleanText(dd.text()))) {
+        found = true;
+      }
     });
   });
 
-  return rows.filter((row) => row.code || row.model || row.value);
+  // li / div / p / span com "Rótulo: valor" (só folhas, texto curto)
+  $('li, p, div, span, td').each((_, el) => {
+    const $el = $(el);
+    if ($el.children().length > 2) return;
+    const text = cleanText($el.text());
+    if (!text || text.length > 140) return;
+    const match = text.match(/^([^:]{2,40}):\s*(.+)$/);
+    if (!match) return;
+    if (applyLabel(vehicle, match[1], match[2])) found = true;
+  });
+
+  // Logo da marca: img com alt/src contendo a marca ou "logo".
+  if (!vehicle.brandLogo) {
+    $('img').each((_, img) => {
+      if (vehicle.brandLogo) return;
+      const src = $(img).attr('src') || '';
+      const alt = normKey($(img).attr('alt') || '');
+      if (/logo|marca/i.test(src) || (vehicle.brand && alt.includes(normKey(vehicle.brand)))) {
+        vehicle.brandLogo = src;
+      }
+    });
+  }
+
+  return found;
 }
 
-/**
- * Logo da marca exibido pela fonte (ex.: .../logos/png/small/vw---volkswagen.png).
- * Fica em um <img class="lazyload fipeLogoIMG" data-src="...">.
- */
-function parseBrandLogo($) {
-  const img = $('.fipeLogoIMG').first();
-  if (!img.length) return '';
+/** Camada 3: fallback por texto (title + frase descritiva). */
+function extractFromText($, vehicle, text, warnings) {
+  const title = cleanText($('title').text());
+  // "Tabela FIPE Brasil - Placa DGN9I06 - Volkswagen T CROSS HL TSI 2022"
+  const titleMatch = title.match(/placa\s+[A-Z]{3}-?\d[A-Z0-9]\d{2}\s*[-–—]\s*(.+?)\s+(\d{4})\s*$/i);
+  if (titleMatch) {
+    const nameParts = cleanText(titleMatch[1]).split(' ');
+    if (!vehicle.brand && nameParts.length) vehicle.brand = nameParts[0];
+    if (!vehicle.model && nameParts.length > 1) vehicle.model = nameParts.slice(1).join(' ');
+    if (!vehicle.year) vehicle.year = titleMatch[2];
+  }
 
-  const url = img.attr('data-src') || img.attr('src') || '';
-  return /^https?:\/\//i.test(url) ? url : '';
-}
-
-function buildVehicleData(details, queriedPlate) {
-  return {
-    plate: queriedPlate,
-    brand: findDetail(details, ['marca', 'fabricante']),
-    brandLogo: '',
-    model: findDetail(details, ['modelo']),
-    year: findDetail(details, ['ano modelo', 'ano']),
-    manufactureYear: findDetail(details, ['ano']),
-    color: findDetail(details, ['cor']),
-    fuel: findDetail(details, ['combustivel', 'combustivel principal']),
-    category: findDetail(details, ['tipo de veiculo', 'tipo veiculo', 'categoria']),
-    species: findDetail(details, ['especie veiculo', 'especie']),
-    segment: findDetail(details, ['segmento']),
-    engineSize: findDetail(details, ['cilindrada']),
-    power: findDetail(details, ['potencia']),
-    passengers: findDetail(details, ['passageiros']),
-    imported: findDetail(details, ['importado']),
-    chassis: findDetail(details, ['chassi']),
-    city: findDetail(details, ['municipio', 'cidade']),
-    state: findDetail(details, ['uf', 'estado']),
-  };
-}
-
-function tokenizeModel(value) {
-  return Array.from(
-    new Set(
-      normalizeKey(value)
-        .replace(/[^a-z0-9]+/g, ' ')
-        .split(' ')
-        .filter((token) => /[a-z]/.test(token))
-    )
+  // "A placa DGN9I06 corresponde a um carro Volkswagen T CROSS HL TSI 2022
+  //  de cor AZUL final de chassi **47419 e com registro em São Paulo (SP)."
+  const sentence = text.match(
+    /corresponde a um[a]?\s+(\S+)\s+(.+?)\s+(\d{4})\s+de cor\s+(.+?)\s+final de chassi\s+\*+(\d+)\s+e com registro em\s+(.+?)\s*\(([A-Z]{2})\)/i
   );
+  if (sentence) {
+    if (!vehicle.category) vehicle.category = cleanText(sentence[1]);
+    const nameParts = cleanText(sentence[2]).split(' ');
+    if (!vehicle.brand && nameParts.length) vehicle.brand = nameParts[0];
+    if (!vehicle.model && nameParts.length > 1) vehicle.model = nameParts.slice(1).join(' ');
+    if (!vehicle.year) vehicle.year = sentence[3];
+    if (!vehicle.color) vehicle.color = cleanText(sentence[4]);
+    if (!vehicle.chassis) vehicle.chassis = `*******${sentence[5]}`;
+    if (!vehicle.city) vehicle.city = cleanText(sentence[6]);
+    if (!vehicle.state) vehicle.state = sentence[7];
+  } else if (!vehicle.brand && !vehicle.model) {
+    warnings.push('frase-descritiva-nao-encontrada');
+  }
 }
 
-/**
- * Compara o modelo do veículo (ex.: "T CROSS HL TSI") com cada candidato da
- * lista da fonte e devolve quantos termos bateram.
- */
-function scoreModelMatch(vehicleModel, candidateModel) {
-  const vehicleTokens = tokenizeModel(vehicleModel);
-  if (!vehicleTokens.length) return { score: 0, matchedTokens: [] };
+/* ------------------------------------------------------------------ */
+/* Extração: candidatos FIPE                                           */
+/* ------------------------------------------------------------------ */
 
-  const candidateTokens = new Set(tokenizeModel(candidateModel));
-  const matchedTokens = vehicleTokens.filter((token) => candidateTokens.has(token));
+function cleanCandidateModel(blockText, code, value) {
+  let model = cleanText(blockText)
+    .replace(code, ' ')
+    .replace(new RegExp(`R\\$\\s*${value.replace(/[.,]/g, '\\$&')}`), ' ')
+    .replace(/c[óo]digo\s*fipe/gi, ' ')
+    .replace(/\b(19|20)\d{2}\b/g, ' ')
+    .replace(/\b(gasolina|flex|diesel|etanol|alcool|hibrido|eletrico|gnv)\b/gi, ' ')
+    .replace(/[|•·\-–—:]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Blocos grandes podem trazer texto vizinho; o nome da versão é curto.
+  if (model.length > 90) model = model.slice(0, 90).trim();
+  return model;
+}
 
-  return {
-    score: matchedTokens.length / vehicleTokens.length,
-    matchedTokens,
+function extractFipeCandidates($, text) {
+  const byCode = new Map();
+
+  const consider = (blockText) => {
+    const codeMatch = blockText.match(FIPE_CODE_RE);
+    const moneyMatch = blockText.match(MONEY_RE);
+    if (!codeMatch || !moneyMatch) return;
+    const code = codeMatch[1];
+    if (byCode.has(code)) return;
+    const value = `R$ ${moneyMatch[1]}`;
+    const model = cleanCandidateModel(blockText, code, moneyMatch[1]);
+    if (!model) return;
+    byCode.set(code, { code, model, value });
   };
-}
 
-// Termos que costumam diferenciar versões do mesmo modelo e que NÃO constam nos
-// dados da placa (câmbio, número de portas). Ex.: "Fit LX ... Mec." x "... Aut.".
-const VARIANT_TOKENS = new Set([
-  'mec',
-  'mecanico',
-  'mecanica',
-  'manual',
-  'aut',
-  'automatico',
-  'automatica',
-  'cvt',
-  'mt',
-  'at',
-  '2p',
-  '3p',
-  '4p',
-  '5p',
-  '2d',
-  '4d',
-]);
-
-function tokenSet(value) {
-  return new Set(tokenizeModel(value));
-}
-
-function symmetricDifference(first, second) {
-  const diff = new Set();
-
-  first.forEach((token) => {
-    if (!second.has(token)) diff.add(token);
+  // Blocos prováveis, do menor para o maior (folhas primeiro).
+  const blocks = [];
+  $('li, tr, article, p, div').each((_, el) => {
+    const blockText = cleanText($(el).text());
+    if (blockText.length >= 10 && blockText.length <= 300) blocks.push(blockText);
   });
-  second.forEach((token) => {
-    if (!first.has(token)) diff.add(token);
-  });
+  blocks.sort((a, b) => a.length - b.length);
+  blocks.forEach(consider);
 
-  return Array.from(diff);
+  // Regex global: código e valor próximos no texto corrido.
+  if (!byCode.size) {
+    const codeMatches = [...text.matchAll(FIPE_CODE_RE_GLOBAL)];
+    const moneyMatches = [...text.matchAll(MONEY_RE_GLOBAL)];
+    for (const codeMatch of codeMatches) {
+      const code = codeMatch[1];
+      if (byCode.has(code)) continue;
+      const near = moneyMatches
+        .map((m) => ({ m, dist: Math.abs(m.index - codeMatch.index) }))
+        .filter((x) => x.dist <= 220)
+        .sort((a, b) => a.dist - b.dist)[0];
+      if (!near) continue;
+      const start = Math.max(0, Math.min(codeMatch.index, near.m.index) - 120);
+      const end = Math.min(text.length, Math.max(codeMatch.index, near.m.index) + 60);
+      const slice = text.slice(start, end);
+      const value = `R$ ${near.m[1]}`;
+      const model = cleanCandidateModel(slice, code, near.m[1]);
+      if (model) byCode.set(code, { code, model, value });
+    }
+  }
+
+  return [...byCode.values()];
 }
 
-/**
- * Quando vários candidatos empatam, verifica se eles são o MESMO modelo com
- * nomes praticamente iguais (diferença só em câmbio/portas). Nesse caso a fonte
- * não permite saber qual é o do veículo e o usuário precisa escolher.
- * Devolve quantos candidatos estão nessa situação (1 = sem ambiguidade).
- */
-function countAmbiguousVariants(vehicleModel, rows) {
-  const scored = rows.map((row) => ({ row, ...scoreModelMatch(vehicleModel, row.model) }));
-  if (!scored.length) return 1;
+/* ------------------------------------------------------------------ */
+/* Parse principal                                                     */
+/* ------------------------------------------------------------------ */
 
-  const topScore = Math.max(...scored.map((item) => item.score));
-  const tied = scored.filter((item) => item.score === topScore);
-  if (tied.length < 2) return 1;
-
-  // Conta quantos dos empatados são a mesma versão, diferenciada apenas por
-  // tokens de câmbio/portas (o resto do nome é idêntico).
-  const baseTokens = tokenSet(tied[0].row.model);
-  const variants = tied.filter((item) => {
-    const diff = symmetricDifference(baseTokens, tokenSet(item.row.model));
-    return diff.every((token) => VARIANT_TOKENS.has(token));
-  });
-
-  return variants.length;
-}
-
-/**
- * A fonte devolve uma LISTA de modelos do mesmo ano que "podem corresponder" à
- * placa (sem marcar qual é o correto). Ordenamos por semelhança com o modelo do
- * veículo e mantemos o primeiro como sugestão principal.
- */
-function rankFipeRows(vehicleModel, rows) {
-  if (!rows.length) return { primary: null, others: [] };
-
-  const scored = rows.map((row) => ({
-    row,
-    ...scoreModelMatch(vehicleModel, row.model),
-  }));
-
-  const best = scored.reduce(
-    (acc, item) => (item.score > acc.score ? item : acc),
-    scored[0]
-  );
-
-  return {
-    primary: {
-      ...best.row,
-      matchScore: Number(best.score.toFixed(2)),
-      matchedTokens: best.matchedTokens,
-      ambiguousCount: countAmbiguousVariants(vehicleModel, rows),
-    },
-    others: scored.filter((item) => item !== best).map((item) => item.row),
-  };
-}
+const NOT_FOUND_PATTERNS = [
+  /placa n[aã]o encontrada/i,
+  /n[aã]o encontramos (a placa|dados|resultados)/i,
+  /nenhum (ve[ií]culo|resultado) encontrado/i,
+  /placa inv[aá]lida ou n[aã]o localizada/i,
+];
 
 function parsePlateHtml(html, queriedPlate) {
+  const plate = normalizePlateInput(queriedPlate);
   const warnings = [];
-  const $ = cheerio.load(html);
-  const bodyText = normalizeKey($('body').text());
 
-  const details = parseDetailTable($, warnings);
-  const fipeRows = parseFipeRows($, warnings);
-
-  const hasData = Object.keys(details).length > 0 || fipeRows.length > 0;
-  const notFoundText =
-    bodyText.includes('placa nao encontrada') ||
-    bodyText.includes('nenhum registro encontrado') ||
-    bodyText.includes('nao foi possivel localizar');
-
-  // Quando a placa não existe, a fonte devolve a página normal (200) sem os
-  // dados do veículo e sem mensagem explícita. Se a resposta é de fato uma
-  // página da fonte, o certo é "placa não encontrada", não erro de parser.
-  const isSourcePage = /tabelafipebrasil\.com/i.test(html);
-
-  if (!hasData && (notFoundText || isSourcePage)) {
-    return {
-      type: 'not_found',
-      message: 'Placa não encontrada na fonte de dados.',
-    };
+  if (!html || typeof html !== 'string') {
+    return { type: 'selector_changed', message: 'Resposta vazia da fonte.', warnings: ['html-vazio'] };
   }
 
-  if (!hasData) {
+  const $ = cheerio.load(html);
+  const text = bodyText($);
+  const title = cleanText($('title').text());
+  const mentionsPlate =
+    plate.length === 7 &&
+    (normalizePlateInput(title).includes(plate) ||
+      normalizePlateInput(text).includes(plate));
+
+  const vehicle = emptyVehicle(plate);
+  extractLegacy($, vehicle);
+  extractLabelPairs($, vehicle);
+  extractFromText($, vehicle, text, warnings);
+  if (!vehicle.plate) vehicle.plate = plate;
+  if (!vehicle.manufactureYear && vehicle.year) vehicle.manufactureYear = vehicle.year;
+
+  const hasVehicleData = Boolean(vehicle.brand || vehicle.model || vehicle.color || vehicle.chassis);
+  const candidates = extractFipeCandidates($, text);
+
+  if (!hasVehicleData && !candidates.length) {
+    const explicitNotFound = NOT_FOUND_PATTERNS.some((re) => re.test(text) || re.test(title));
+    if (explicitNotFound || !mentionsPlate) {
+      return {
+        type: 'not_found',
+        message: 'Placa não encontrada na fonte de dados.',
+      };
+    }
     return {
       type: 'selector_changed',
-      message: 'Não foi possível interpretar a resposta da fonte no momento.',
-      warnings,
+      message: 'A página da fonte mudou e não conseguimos interpretar os dados.',
+      warnings: [...warnings, 'placa-mencionada-sem-dados-parseados'],
     };
   }
 
-  const vehicle = buildVehicleData(details, queriedPlate);
-  vehicle.brandLogo = parseBrandLogo($);
-  const ranked = rankFipeRows(vehicle.model, fipeRows);
+  if (!candidates.length) warnings.push('sem-candidatos-fipe');
+  if (!hasVehicleData) warnings.push('sem-dados-do-veiculo');
 
-  // Páginas de modelos populares podem listar dezenas de versões; enviamos só
-  // as mais relevantes para o app (o contador mantém o total real).
-  const maxCandidatos = Number(process.env.PLATE_MAX_CANDIDATES || 10);
+  const ranked = rankFipeRows(candidates, vehicle.model || `${vehicle.brand} ${vehicle.model}`);
+  const fipePrimary = ranked.length ? ranked[0] : null;
+  const sameYearModels = ranked;
 
   return {
     type: 'success',
     data: {
       vehicle,
-      // A fonte lista vários candidatos; marcamos o mais parecido com o modelo
-      // da placa, mas sem afirmar que é o valor exato do veículo.
-      fipePrimary: ranked.primary,
-      sameYearModels: ranked.others.slice(0, maxCandidatos),
-      candidatesCount: fipeRows.length,
+      fipePrimary,
+      sameYearModels,
+      candidatesCount: candidates.length,
       meta: {
         source: SOURCE_URL,
         queriedAt: new Date().toISOString(),
-        warnings: warnings.filter(Boolean),
+        warnings,
       },
     },
   };
