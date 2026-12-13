@@ -132,6 +132,10 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .combo-list li{padding:11px 12px;border-radius:9px;cursor:pointer;font-size:.96rem;min-height:44px;display:flex;align-items:center}
 .combo-list li:hover,.combo-list li.active{background:var(--surface2)}
 .combo-list li.none{color:var(--muted);cursor:default}
+.combo-retry{margin-top:8px;width:100%;border:1.5px solid var(--bad);background:var(--bad-soft);color:var(--ink);
+  font:inherit;font-weight:800;font-size:.92rem;border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+.combo-retry:hover{border-color:var(--brand);color:var(--brand)}
+.combo-retry[hidden]{display:none}
 .manual-actions{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 /* status / loading / error */
 .status{margin:18px 0}
@@ -1086,23 +1090,60 @@ function renderPlateResult(rawData, plate, cachedTs) {
   revealAd();
 }
 /* ============================== busca manual ============================== */
+/* A API pública da FIPE falha de vez em quando na primeira chamada
+   (rede, 5xx, timeout). Retry automático com backoff curto: até 3
+   tentativas no total, esperando 600ms e depois 1.400ms. Erro 4xx
+   (exceto 429) não adianta repetir. Lista vazia conta como falha e
+   nunca vai para o cache, senão o campo fica travado vazio. */
+function delayMs(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+function fetchJSONOnce(url) {
+  var ctrl = ('AbortController' in window) ? new AbortController() : null;
+  var killer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+    .then(function (r) {
+      if (killer) clearTimeout(killer);
+      if (!r.ok) { var e = new Error('FIPE ' + r.status); e.status = r.status; throw e; }
+      return r.json();
+    })
+    .catch(function (err) { if (killer) clearTimeout(killer); throw err; });
+}
+function fetchJSONRetry(url, validate) {
+  var attempt = function (n) {
+    return fetchJSONOnce(url).then(function (data) {
+      if (validate) validate(data);
+      return data;
+    }).catch(function (err) {
+      var permanent = err && err.status && err.status >= 400 && err.status < 500 && err.status !== 429;
+      if (permanent || n >= 3) throw err;
+      return delayMs(n === 1 ? 600 : 1400).then(function () { return attempt(n + 1); });
+    });
+  };
+  return attempt(1);
+}
 var listMemory = {};
+var listInflight = {};
 function fetchList(url, cacheKey) {
   if (listMemory[cacheKey]) return Promise.resolve(listMemory[cacheKey]);
   var hit = store.get('ff:list:' + cacheKey);
-  if (hit && hit.ts && Date.now() - hit.ts < LIST_CACHE_MS && Array.isArray(hit.data)) {
+  if (hit && hit.ts && Date.now() - hit.ts < LIST_CACHE_MS &&
+      Array.isArray(hit.data) && hit.data.length) {
     listMemory[cacheKey] = hit.data;
     return Promise.resolve(hit.data);
   }
-  return fetch(url).then(function (r) {
-    if (!r.ok) throw new Error('FIPE ' + r.status);
-    return r.json();
-  }).then(function (data) {
-    var list = Array.isArray(data) ? data : [];
+  if (listInflight[cacheKey]) return listInflight[cacheKey];
+  var promise = fetchJSONRetry(url, function (data) {
+    if (!Array.isArray(data) || !data.length) throw new Error('FIPE lista vazia');
+  }).then(function (list) {
     listMemory[cacheKey] = list;
     store.set('ff:list:' + cacheKey, { ts: Date.now(), data: list });
     return list;
   });
+  listInflight[cacheKey] = promise;
+  var clearInflight = function () {
+    if (listInflight[cacheKey] === promise) delete listInflight[cacheKey];
+  };
+  promise.then(clearInflight, clearInflight);
+  return promise;
 }
 
 /* Select com busca digitável (combobox acessível, sem biblioteca). */
@@ -1112,9 +1153,17 @@ function makeCombo(containerId, inputId, placeholder, onPick) {
     '<input id="' + inputId + '" type="text" autocomplete="off" spellcheck="false" role="combobox" ' +
       'aria-expanded="false" aria-autocomplete="list" placeholder="' + esc(placeholder) + '" disabled>' +
     '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
-    '<ul class="combo-list" role="listbox" hidden></ul>';
-  var input = $('input', box), list = $('ul', box);
-  var options = [], activeIdx = -1, picked = null;
+    '<ul class="combo-list" role="listbox" hidden></ul>' +
+    '<button type="button" class="combo-retry" hidden>Tentar de novo</button>';
+  var input = $('input', box), list = $('ul', box), retryBtn = $('.combo-retry', box);
+  var options = [], activeIdx = -1, picked = null, retryFn = null;
+  retryBtn.addEventListener('click', function () {
+    if (!retryFn) return;
+    var fn = retryFn;
+    retryFn = null;
+    retryBtn.hidden = true;
+    fn(); /* refaz a chamada de verdade */
+  });
   function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); activeIdx = -1; }
   function render(filter) {
     var f = norm(filter);
@@ -1169,11 +1218,21 @@ function makeCombo(containerId, inputId, placeholder, onPick) {
       options = opts || []; picked = null; input.value = '';
       input.disabled = !options.length;
       input.placeholder = ph || placeholder;
+      retryFn = null; retryBtn.hidden = true;
       close();
     },
     setLoading: function (msg) {
       options = []; picked = null; input.value = '';
-      input.disabled = true; input.placeholder = msg; close();
+      input.disabled = true; input.placeholder = msg;
+      retryFn = null; retryBtn.hidden = true;
+      close();
+    },
+    setError: function (msg, onRetry) {
+      options = []; picked = null; input.value = '';
+      input.disabled = true; input.placeholder = msg;
+      retryFn = onRetry || null;
+      retryBtn.hidden = !retryFn;
+      close();
     },
     setValue: function (opt) { if (opt) { picked = opt; input.value = opt.name; } },
     get: function () { return picked; },
@@ -1191,50 +1250,77 @@ function manualReady() {
     : !state.model ? 'Agora escolha o modelo.'
     : 'Falta o ano e combustível.';
 }
+/* Marcas: pré-carregadas ao abrir a página (carros) e recarregadas ao
+   trocar o tipo. Os contadores de sequência descartam respostas de
+   chamadas antigas quando o tipo/marca/modelo muda no meio do caminho,
+   e uma falha nunca marca como carregado: abrir a aba de novo ou tocar
+   em "Tentar de novo" refaz a chamada. */
+var brandsLoadedType = null, brandsLoadingType = null, brandsSeq = 0;
+var modelsSeq = 0, yearsSeq = 0;
 function ensureBrands() {
-  if (state.brand && brandCombo && !brandCombo.input.disabled) return;
+  if (brandsLoadedType === state.type && brandCombo && !brandCombo.input.disabled) return;
+  if (brandsLoadingType === state.type) return;
+  var type = state.type, seq = ++brandsSeq;
+  brandsLoadingType = type;
   brandCombo.setLoading('Carregando marcas…');
-  fetchList(FIPE_API + '/' + state.type + '/brands', state.type + ':brands')
+  fetchList(FIPE_API + '/' + type + '/brands', type + ':brands')
     .then(function (brands) {
+      if (seq !== brandsSeq) return;
+      brandsLoadingType = null;
+      brandsLoadedType = type;
+      if (state.type !== type) return;
       brandCombo.setOptions(brands, 'Digite ou escolha a marca');
       manualReady();
     })
     .catch(function () {
-      brandCombo.setLoading('Não carregou. Toque para tentar de novo');
-      brandCombo.input.disabled = false;
-      brandCombo.input.placeholder = 'Falha ao carregar marcas. Toque aqui para repetir';
-      brandCombo.input.addEventListener('focus', function retry() {
-        brandCombo.input.removeEventListener('focus', retry);
-        ensureBrands();
-      });
+      if (seq !== brandsSeq) return;
+      brandsLoadingType = null;
+      brandsLoadedType = null;
+      if (state.type !== type) return;
+      brandCombo.setError('Falha ao carregar marcas', function () { ensureBrands(); });
+      track('brands_error', { type: type });
     });
 }
 function loadModels() {
+  var seq = ++modelsSeq;
   state.model = null; state.year = null;
   yearCombo.setLoading('Escolha o modelo antes');
   if (!state.brand) { modelCombo.setLoading('Escolha a marca antes'); manualReady(); return; }
+  var type = state.type, brandCode = state.brand.code;
   modelCombo.setLoading('Carregando modelos…');
-  fetchList(FIPE_API + '/' + state.type + '/brands/' + encodeURIComponent(state.brand.code) + '/models',
-            state.type + ':models:' + state.brand.code)
+  fetchList(FIPE_API + '/' + type + '/brands/' + encodeURIComponent(brandCode) + '/models',
+            type + ':models:' + brandCode)
     .then(function (models) {
+      if (seq !== modelsSeq || !state.brand || state.brand.code !== brandCode) return;
       modelCombo.setOptions(models, 'Digite ou escolha o modelo');
       manualReady();
     })
-    .catch(function () { modelCombo.setLoading('Falha ao carregar. Reescolha a marca'); });
+    .catch(function () {
+      if (seq !== modelsSeq) return;
+      modelCombo.setError('Falha ao carregar modelos', function () { loadModels(); });
+      track('models_error', { type: type });
+    });
   manualReady();
 }
 function loadYears() {
+  var seq = ++yearsSeq;
   state.year = null;
   if (!state.brand || !state.model) { yearCombo.setLoading('Escolha o modelo antes'); manualReady(); return; }
+  var type = state.type, brandCode = state.brand.code, modelCode = state.model.code;
   yearCombo.setLoading('Carregando anos…');
-  fetch(FIPE_API + '/' + state.type + '/brands/' + encodeURIComponent(state.brand.code) +
-        '/models/' + encodeURIComponent(state.model.code) + '/years')
-    .then(function (r) { return r.ok ? r.json() : []; })
+  fetchList(FIPE_API + '/' + type + '/brands/' + encodeURIComponent(brandCode) +
+            '/models/' + encodeURIComponent(modelCode) + '/years',
+            type + ':years:' + brandCode + ':' + modelCode)
     .then(function (years) {
-      yearCombo.setOptions(Array.isArray(years) ? years : [], 'Digite ou escolha o ano');
+      if (seq !== yearsSeq || !state.model || state.model.code !== modelCode) return;
+      yearCombo.setOptions(years, 'Digite ou escolha o ano');
       manualReady();
     })
-    .catch(function () { yearCombo.setLoading('Falha ao carregar anos'); });
+    .catch(function () {
+      if (seq !== yearsSeq) return;
+      yearCombo.setError('Falha ao carregar anos', function () { loadYears(); });
+      track('years_error', { type: type });
+    });
   manualReady();
 }
 function initManual() {
@@ -1249,11 +1335,14 @@ function initManual() {
   });
   modelCombo.setLoading('Escolha a marca antes');
   yearCombo.setLoading('Escolha o modelo antes');
-  $$('.seg button').forEach(function (btn) {
+  /* só os botões de tipo do painel manual: o seletor de formato da
+     placa também usa .seg e não pode cair aqui (zerava o tipo) */
+  var typeButtons = $$('#panel-manual .seg button');
+  typeButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
       if (state.type === btn.getAttribute('data-type')) return;
       state.type = btn.getAttribute('data-type');
-      $$('.seg button').forEach(function (b) {
+      typeButtons.forEach(function (b) {
         b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
       });
       state.brand = null; state.model = null; state.year = null;
@@ -1278,9 +1367,8 @@ function searchManual(prefill) {
   clearStatus();
   $('#result').innerHTML = '';
   showLoading('manual');
-  fetch(FIPE_API + '/' + sel.type + '/brands/' + encodeURIComponent(sel.brandCode) +
+  fetchJSONRetry(FIPE_API + '/' + sel.type + '/brands/' + encodeURIComponent(sel.brandCode) +
         '/models/' + encodeURIComponent(sel.modelCode) + '/years/' + encodeURIComponent(sel.yearCode))
-    .then(function (r) { if (!r.ok) throw new Error('FIPE ' + r.status); return r.json(); })
     .then(function (d) {
       state.loading = false; manualReady(); clearStatus();
       renderManualResult(d, sel);
@@ -1426,6 +1514,8 @@ initManual();
 renderPlateVisual();
 renderLists();
 warmup(); /* aba de placa abre ativa: já acorda o backend */
+ensureBrands(); /* pré-carrega as marcas de carros em segundo plano:
+                   ao abrir Marca e modelo, a lista já está pronta */
 </script>
 </body>
 </html>
