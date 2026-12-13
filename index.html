@@ -109,6 +109,10 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .btn-wa:hover{background:#178a44}
 .plate-actions{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 .plate-actions .btn-primary{width:min(340px,100%)}
+/* seletor de formato da placa */
+.plate-format{width:min(340px,100%);margin:0}
+.plate-format button{flex:1;padding:8px 10px;line-height:1.25}
+.plate-format button span{display:block;font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;opacity:.75;letter-spacing:.08em}
 /* manual */
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .seg button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;
@@ -279,6 +283,10 @@ footer p{margin:6px 0}
 
     <div class="panel" id="panel-plate" role="tabpanel" aria-labelledby="tab-plate">
       <div class="plate-stage">
+        <div class="seg plate-format" role="group" aria-label="Formato da placa">
+          <button type="button" data-plate-format="mercosul" aria-pressed="true">Mercosul<span>ABC1D23</span></button>
+          <button type="button" data-plate-format="old" aria-pressed="false">Antiga<span>ABC-1234</span></button>
+        </div>
         <div class="plate" id="plate-visual" aria-hidden="true">
           <div class="plate-strip" id="plate-strip"><span id="plate-strip-text">BRASIL</span><span class="flag" id="plate-flag"><i style="background:#22c55e"></i><i style="background:#facc15"></i><i style="background:#3b82f6"></i></span></div>
           <div class="plate-chars" id="plate-chars"></div>
@@ -286,8 +294,8 @@ footer p{margin:6px 0}
         <div class="plate-actions">
           <label for="plate-input" style="font-weight:700">Placa do veículo</label>
           <input class="plate-input" id="plate-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
-                 spellcheck="false" maxlength="8" placeholder="ABC1D23" aria-describedby="plate-hint">
-          <p class="hint" id="plate-hint">Formato Mercosul (ABC1D23) ou antigo (ABC-1234).</p>
+                 spellcheck="false" placeholder="ABC1D23" aria-describedby="plate-hint">
+          <p class="hint" id="plate-hint">Mercosul: 3 letras, 1 número, 1 letra e 2 números. No celular, o teclado acompanha cada posição.</p>
           <button type="button" class="btn btn-primary" id="plate-btn" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             Consultar placa
@@ -461,6 +469,8 @@ function track(name, params) {
 /* ============================== estado ============================== */
 var state = {
   tab: 'plate',
+  plateFormat: 'mercosul',      /* 'mercosul' (ABC1D23) ou 'old' (ABC-1234) */
+  plateFormatManual: false,     /* escolha no seletor prevalece sobre a detecção automática */
   type: 'cars',
   brand: null, model: null, year: null,
   current: null,          /* resultado exibido (p/ compartilhar/favoritar/IPVA) */
@@ -484,42 +494,125 @@ $('#tab-plate').addEventListener('click', function () { setTab('plate'); });
 $('#tab-manual').addEventListener('click', function () { setTab('manual'); });
 
 /* ============================== placa: visual + entrada ============================== */
+/* Padrão de cada formato: L = letra, N = número, posição a posição.
+   Mercosul ABC1D23: letra letra letra número letra número número.
+   Antiga   ABC-1234: letra letra letra número número número número. */
+var PLATE_PATTERNS = { mercosul: 'LLLNLNN', old: 'LLLNNNN' };
 function normalizePlate(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); }
-function plateFormat(p) {
+function detectPlateFormat(p) {
   if (/^[A-Z]{3}\d{4}$/.test(p)) return 'old';
   if (/^[A-Z]{3}\d[A-Z]\d{2}$/.test(p)) return 'mercosul';
   /* parcial: 5ª posição letra indica Mercosul, dígito indica antiga */
   if (p.length >= 5) return /[A-Z]/.test(p[4]) ? 'mercosul' : 'old';
-  return 'mercosul';
+  return state.plateFormat;
 }
 function isValidPlate(p) { return /^[A-Z]{3}\d{4}$/.test(p) || /^[A-Z]{3}\d[A-Z]\d{2}$/.test(p); }
-
+function plateCharMatches(fmt, idx, ch) {
+  return PLATE_PATTERNS[fmt][idx] === 'L' ? /[A-Z]/.test(ch) : /[0-9]/.test(ch);
+}
+function displayPlate(p) {
+  return state.plateFormat === 'old' && p.length > 3 ? p.slice(0, 3) + '-' + p.slice(3) : p;
+}
+/* Valida posição a posição: o que não encaixa no formato é ignorado.
+   Sem escolha manual no seletor, um caractere do outro formato na 5ª
+   posição (a que diferencia os formatos) troca o formato automaticamente,
+   o que também faz colar uma placa completa do outro formato funcionar.
+   Devolve a placa limpa e quantos caracteres aceitos ficaram antes do
+   cursor, para o cursor não pular ao reformatar. */
+function filterPlate(raw, caretRaw) {
+  var text = String(raw || '').toUpperCase();
+  var out = '', caret = 0;
+  for (var i = 0; i < text.length && out.length < 7; i++) {
+    var ch = text[i];
+    if (!/[A-Z0-9]/.test(ch)) continue;
+    var idx = out.length;
+    if (!plateCharMatches(state.plateFormat, idx, ch)) {
+      var other = state.plateFormat === 'mercosul' ? 'old' : 'mercosul';
+      if (!state.plateFormatManual && idx === 4 && plateCharMatches(other, idx, ch)) {
+        state.plateFormat = other;
+      } else {
+        continue; /* não encaixa nesta posição: ignora */
+      }
+    }
+    out += ch;
+    if (caretRaw != null && i < caretRaw) caret++;
+  }
+  return { plate: out, caret: caret };
+}
+/* Teclado do celular acompanha a próxima posição: letra = teclado de
+   texto, número = teclado numérico. Trocar só o inputmode nem sempre
+   troca o teclado já aberto no Android/iOS, então, quando ele muda com
+   o campo focado num aparelho de toque, refaz o foco rapidinho
+   (blur + focus) preservando conteúdo e cursor. Apagar também passa
+   por aqui: ao voltar para uma posição de letra, o teclado volta. */
+var plateRefocusTimer = null;
+function syncPlateKeyboard(p) {
+  var input = $('#plate-input');
+  var mode = p.length >= 7
+    ? 'numeric' /* os dois formatos terminam em número */
+    : (PLATE_PATTERNS[state.plateFormat][p.length] === 'L' ? 'text' : 'numeric');
+  var changed = input.getAttribute('inputmode') !== mode;
+  input.setAttribute('inputmode', mode);
+  input.setAttribute('autocapitalize', 'characters');
+  if (!changed || document.activeElement !== input) return;
+  if (!window.matchMedia || !window.matchMedia('(pointer: coarse)').matches) return;
+  var start = input.selectionStart, end = input.selectionEnd;
+  clearTimeout(plateRefocusTimer);
+  input.blur();
+  plateRefocusTimer = setTimeout(function () {
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    try { if (start != null) input.setSelectionRange(start, end); } catch (e) {}
+  }, 60);
+}
 function renderPlateVisual() {
   var p = normalizePlate($('#plate-input').value);
-  var fmt = plateFormat(p);
-  var visual = $('#plate-visual');
-  visual.classList.toggle('old', fmt === 'old');
-  $('#plate-strip-text').textContent = fmt === 'old' ? 'BRASIL' : 'BRASIL';
+  var fmt = state.plateFormat;
+  $('#plate-visual').classList.toggle('old', fmt === 'old');
   $('#plate-flag').style.display = fmt === 'old' ? 'none' : 'inline-flex';
+  $$('[data-plate-format]').forEach(function (btn) {
+    btn.setAttribute('aria-pressed', btn.getAttribute('data-plate-format') === fmt ? 'true' : 'false');
+  });
   var chars = '';
   for (var i = 0; i < 7; i++) {
     if (fmt === 'old' && i === 3) chars += '<span class="ghost">-</span>';
     chars += p[i] ? esc(p[i]) : '<span class="ghost">•</span>';
   }
   $('#plate-chars').innerHTML = chars;
-  var valid = isValidPlate(p);
-  $('#plate-btn').disabled = !valid || state.loading;
-  $('#plate-input').classList.toggle('invalid', p.length === 7 && !valid);
-  $('#plate-hint').textContent = (p.length === 7 && !valid)
-    ? 'Essa placa não parece válida. Confira os caracteres: ABC1D23 ou ABC-1234.'
-    : 'Formato Mercosul (ABC1D23) ou antigo (ABC-1234).';
+  var input = $('#plate-input');
+  input.placeholder = fmt === 'old' ? 'ABC-1234' : 'ABC1D23';
+  input.classList.toggle('invalid', p.length === 7 && !isValidPlate(p));
+  $('#plate-btn').disabled = !isValidPlate(p) || state.loading;
+  $('#plate-hint').textContent = fmt === 'old'
+    ? 'Antiga: 3 letras e 4 números. No celular, o teclado acompanha cada posição.'
+    : 'Mercosul: 3 letras, 1 número, 1 letra e 2 números. No celular, o teclado acompanha cada posição.';
+  syncPlateKeyboard(p);
   return p;
 }
 $('#plate-input').addEventListener('input', function () {
-  var p = normalizePlate(this.value);
-  this.value = plateFormat(p) === 'old' && p.length > 3 ? p.slice(0, 3) + '-' + p.slice(3) : p;
+  var caretRaw = this.selectionStart == null ? this.value.length : this.selectionStart;
+  var filtered = filterPlate(this.value, caretRaw);
+  var p = filtered.plate;
+  this.value = displayPlate(p);
+  var caret = filtered.caret + (state.plateFormat === 'old' && filtered.caret > 3 ? 1 : 0);
+  try { this.setSelectionRange(caret, caret); } catch (e) {}
   renderPlateVisual();
   if (p.length >= 3) warmup(); /* pré-aquece enquanto digita */
+});
+/* Seletor de formato: a escolha manual prevalece sobre a detecção
+   automática. O que já foi digitado é reaproveitado no novo formato
+   (o que não encaixa sai) e o foco volta para o campo, já com o
+   teclado certo para a próxima posição. */
+$$('[data-plate-format]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    state.plateFormat = btn.getAttribute('data-plate-format');
+    state.plateFormatManual = true;
+    var input = $('#plate-input');
+    input.value = displayPlate(filterPlate(input.value).plate);
+    renderPlateVisual();
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+    track('plate_format_select', { format: state.plateFormat });
+  });
 });
 $('#plate-input').addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && !$('#plate-btn').disabled) searchPlate(false);
@@ -1293,7 +1386,10 @@ function openSaved(item) {
   clearStatus();
   if (item.kind === 'plate' && item.plate) {
     setTab('plate');
-    $('#plate-input').value = item.plate;
+    var savedPlate = normalizePlate(item.plate);
+    state.plateFormat = detectPlateFormat(savedPlate);
+    state.plateFormatManual = false;
+    $('#plate-input').value = displayPlate(savedPlate);
     renderPlateVisual();
     searchPlate(false);
     $('#consulta').scrollIntoView({ behavior: 'smooth', block: 'start' });
