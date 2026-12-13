@@ -141,38 +141,76 @@ const AMBIGUITY_TOKENS = new Set([
 ]);
 
 // Abreviações comuns na ficha da placa vs nome completo da versão FIPE.
+// Vale para os dois lados: "HL" na placa e "Hig." no candidato viram o
+// mesmo token, assim como "CL"/"Comfor." e "Sens"/"Sense".
 const TOKEN_ALIASES = {
   hl: 'highline',
+  hig: 'highline',
+  highline: 'highline',
   cl: 'comfortline',
+  comfor: 'comfortline',
+  comf: 'comfortline',
+  comfortline: 'comfortline',
+  sens: 'sense',
+  sense: 'sense',
   gl: 'trendline',
+  trend: 'trendline',
+  trendline: 'trendline',
+  aut: 'aut',
+  automatico: 'aut',
+  automatica: 'aut',
   at: 'aut',
+  mec: 'mec',
+  manual: 'mec',
   mt: 'mec',
 };
 
+/**
+ * A fonte cola palavras dos blocos vizinhos: "VolkswagenSaveiro",
+ * "CD2022", "FlexFIPE", "2022Flex". Separa antes de normalizar, senão
+ * o token vira "volkswagensaveiro" e não casa com nada.
+ */
+function splitGluedWords(text) {
+  return String(text || '')
+    .replace(/([a-zà-ÿ])([A-ZÀ-Þ])/g, '$1 $2')
+    .replace(/([A-ZÀ-Þ]{2,})([A-ZÀ-Þ][a-zà-ÿ])/g, '$1 $2')
+    .replace(/([A-Za-zÀ-ÿ])((?:19|20)\d{2})\b/g, '$1 $2')
+    .replace(/((?:19|20)\d{2})([A-Za-zÀ-ÿ])/g, '$1 $2');
+}
+
 function tokenize(text) {
-  return normKey(text)
+  return normKey(splitGluedWords(text))
     .split(' ')
     .filter((t) => t && !/^\d+$/.test(t))
     .map((t) => TOKEN_ALIASES[t] || t);
 }
 
 function scoreModelMatch(vehicleModel, candidateModel) {
-  const wanted = tokenize(vehicleModel);
+  const wanted = [...new Set(tokenize(vehicleModel))];
   const offered = new Set(tokenize(candidateModel));
   if (!wanted.length || !offered.size) return { score: 0, matchedTokens: [] };
 
+  // Token de 1 letra ("t" de T-Cross) pesa pouco: ele aparece solto em
+  // outros modelos ("Saveiro CROSS 1.6 T.") e não pode, somado a "cross",
+  // vencer o candidato que casa t-cross + tsi + versão (hl/hig).
+  const hasBiggerToken = wanted.some((t) => t.length > 1);
+  const weight = (t) => (t.length === 1 && hasBiggerToken ? 0.2 : 1);
+
   const matchedTokens = wanted.filter((t) => offered.has(t));
-  // Cobertura dos tokens do veículo, com leve penalidade por tokens
-  // extras do candidato (versão mais específica que a do veículo).
+  const totalWeight = wanted.reduce((sum, t) => sum + weight(t), 0);
+  const matchedWeight = matchedTokens.reduce((sum, t) => sum + weight(t), 0);
+  // Cobertura ponderada dos tokens do veículo, com leve penalidade por
+  // tokens extras do candidato (versão mais específica que a do veículo).
   const extra = [...offered].filter((t) => !wanted.includes(t)).length;
-  const score = matchedTokens.length / wanted.length - extra * 0.01;
+  const score = matchedWeight / totalWeight - extra * 0.01;
   return { score: Math.max(0, Math.round(score * 1000) / 1000), matchedTokens };
 }
 
 function rankFipeRows(rows, vehicleModel) {
   const ranked = (rows || []).map((row) => {
-    const { score, matchedTokens } = scoreModelMatch(vehicleModel, row.model);
-    return { ...row, matchScore: score, matchedTokens };
+    const model = cleanModelName(row.model, row.brand);
+    const { score, matchedTokens } = scoreModelMatch(vehicleModel, model);
+    return { ...row, model, matchScore: score, matchedTokens };
   });
 
   ranked.sort((a, b) => b.matchScore - a.matchScore);
@@ -180,7 +218,8 @@ function rankFipeRows(rows, vehicleModel) {
   if (ranked.length) {
     const top = ranked[0];
     const topCore = tokenize(top.model).filter((t) => !AMBIGUITY_TOKENS.has(t)).join(' ');
-    let ambiguous = 0;
+    // Conta o próprio primário: ambiguousCount nunca é 0.
+    let ambiguous = 1;
     for (let i = 1; i < ranked.length; i += 1) {
       const row = ranked[i];
       if (row.matchScore < top.matchScore) break;
@@ -372,22 +411,66 @@ function extractFromText($, vehicle, text, warnings) {
 /* Extração: candidatos FIPE                                           */
 /* ------------------------------------------------------------------ */
 
-function cleanCandidateModel(blockText, code, value) {
-  let model = cleanText(blockText)
-    .replace(code, ' ')
-    .replace(new RegExp(`R\\$\\s*${value.replace(/[.,]/g, '\\$&')}`), ' ')
+// Marcas que a fonte cola na frente do modelo ("VolkswagenSaveiro ...").
+const KNOWN_BRANDS = [
+  'volkswagen', 'chevrolet', 'fiat', 'ford', 'honda', 'toyota', 'hyundai',
+  'renault', 'nissan', 'jeep', 'peugeot', 'citroen', 'mitsubishi', 'kia',
+  'bmw', 'mercedes-benz', 'mercedes', 'audi', 'volvo', 'land rover',
+  'chery', 'caoachery', 'byd', 'gwm', 'ram', 'suzuki', 'subaru', 'mini',
+  'yamaha', 'kawasaki', 'harley-davidson', 'scania', 'iveco', 'man',
+];
+
+/**
+ * Deixa o nome do candidato legível: separa palavras coladas
+ * ("VolkswagenSaveiro" -> "Volkswagen Saveiro", "CD2022" -> "CD 2022"),
+ * tira o prefixo da marca repetido e o rabo solto da fonte
+ * ("... 2022 FlexFIPE" -> sem ano/combustível/FIPE no fim).
+ * O combustível no meio do nome ("1.4 Flex 16V") é mantido.
+ */
+function cleanModelName(rawModel, brand) {
+  let model = cleanText(splitGluedWords(rawModel))
     .replace(/c[óo]digo\s*fipe/gi, ' ')
-    .replace(/\b(19|20)\d{2}\b/g, ' ')
-    .replace(/\b(gasolina|flex|diesel|etanol|alcool|hibrido|eletrico|gnv)\b/gi, ' ')
-    .replace(/[|•·\-–—:]+/g, ' ')
+    .replace(/[|•·:]+/g, ' ')
+    .replace(/\s+[-–—]\s+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  // Prefixo da marca: a informada ou uma conhecida, se sobrar modelo.
+  const prefixes = [brand, ...KNOWN_BRANDS].filter(Boolean);
+  for (const prefix of prefixes) {
+    const words = cleanText(prefix).split(' ').length;
+    const head = model.split(' ').slice(0, words).join(' ');
+    if (normKey(head) === normKey(prefix) && model.split(' ').length > words) {
+      model = model.split(' ').slice(words).join(' ');
+      break;
+    }
+  }
+
+  // Rabo solto, repetido: FIPE, ano e combustível no fim.
+  let previous;
+  do {
+    previous = model;
+    model = model
+      .replace(/\s*\bfipe\s*$/i, '')
+      .replace(/\s*\b(19|20)\d{2}\s*$/i, '')
+      .replace(/\s*\b(gasolina|flex|diesel|etanol|álcool|alcool|híbrido|hibrido|elétrico|eletrico|gnv)\s*$/i, '')
+      .trim();
+  } while (model !== previous && model);
+
+  return model;
+}
+
+function cleanCandidateModel(blockText, code, value, brand) {
+  let model = cleanText(splitGluedWords(blockText))
+    .replace(code, ' ')
+    .replace(new RegExp(`R\\$\\s*${value.replace(/[.,]/g, '\\$&')}`), ' ');
+  model = cleanModelName(model, brand);
   // Blocos grandes podem trazer texto vizinho; o nome da versão é curto.
   if (model.length > 90) model = model.slice(0, 90).trim();
   return model;
 }
 
-function extractFipeCandidates($, text) {
+function extractFipeCandidates($, text, brand) {
   const byCode = new Map();
 
   const consider = (blockText) => {
@@ -397,7 +480,7 @@ function extractFipeCandidates($, text) {
     const code = codeMatch[1];
     if (byCode.has(code)) return;
     const value = `R$ ${moneyMatch[1]}`;
-    const model = cleanCandidateModel(blockText, code, moneyMatch[1]);
+    const model = cleanCandidateModel(blockText, code, moneyMatch[1], brand);
     if (!model) return;
     byCode.set(code, { code, model, value });
   };
@@ -427,7 +510,7 @@ function extractFipeCandidates($, text) {
       const end = Math.min(text.length, Math.max(codeMatch.index, near.m.index) + 60);
       const slice = text.slice(start, end);
       const value = `R$ ${near.m[1]}`;
-      const model = cleanCandidateModel(slice, code, near.m[1]);
+      const model = cleanCandidateModel(slice, code, near.m[1], brand);
       if (model) byCode.set(code, { code, model, value });
     }
   }
@@ -470,7 +553,7 @@ function parsePlateHtml(html, queriedPlate) {
   if (!vehicle.manufactureYear && vehicle.year) vehicle.manufactureYear = vehicle.year;
 
   const hasVehicleData = Boolean(vehicle.brand || vehicle.model || vehicle.color || vehicle.chassis);
-  const candidates = extractFipeCandidates($, text);
+  const candidates = extractFipeCandidates($, text, vehicle.brand);
 
   if (!hasVehicleData && !candidates.length) {
     const explicitNotFound = NOT_FOUND_PATTERNS.some((re) => re.test(text) || re.test(title));
@@ -519,5 +602,6 @@ module.exports = {
   isCloudflareChallenge,
   scoreModelMatch,
   rankFipeRows,
+  cleanModelName,
   parsePlateHtml,
 };
