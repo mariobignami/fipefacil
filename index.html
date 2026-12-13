@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>FipeFácil — Tabela FIPE pela placa grátis</title>
+<meta name="description" content="Consulte grátis o valor da Tabela FIPE pela placa do veículo ou por marca, modelo e ano. Histórico de preços, IPVA estimado e código FIPE, sem cadastro.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FipeFácil — Tabela FIPE pela placa grátis">
+<meta property="og:description" content="Valor FIPE pela placa ou por marca, modelo e ano. Grátis, rápido e sem cadastro, com histórico de preços e IPVA estimado.">
+<meta property="og:locale" content="pt_BR">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b6e3f'/%3E%3Crect x='11' y='9' width='9' height='46' rx='4' fill='%23a7e8c3'/%3E%3Crect x='11' y='22' width='9' height='3' fill='%230b6e3f'/%3E%3Crect x='11' y='37' width='9' height='3' fill='%230b6e3f'/%3E%3Crect x='27' y='20' width='28' height='24' rx='4' fill='%23ffffff'/%3E%3Crect x='27' y='20' width='28' height='7' rx='3' fill='%231d4ed8'/%3E%3Crect x='31' y='33' width='20' height='4' rx='2' fill='%2314231a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- Google Analytics (família Bambu) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-3XKNFJ2JWL"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-3XKNFJ2JWL');
+</script>
+<!-- Google AdSense -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5726177251340565" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#f4f7f4; --surface:#ffffff; --surface2:#eef4ee; --ink:#14231a; --muted:#5a6d60;
+  --line:#d9e4da; --brand:#0b6e3f; --brand2:#0e8a4f; --brand-ink:#ffffff; --accent:#e8a317;
+  --accent-soft:#fdf3d7; --good:#0b6e3f; --bad:#b3382e; --bad-soft:#fdeceb;
+  --shadow:0 10px 30px rgba(11,60,35,.10); --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#0d1511; --surface:#16211a; --surface2:#1c2b21; --ink:#e8f2ea; --muted:#9db4a5;
+    --line:#2a3d30; --brand:#2fbf71; --brand2:#25a35e; --brand-ink:#07130c; --accent:#ffd166;
+    --accent-soft:#2c2712; --good:#3ddc84; --bad:#ff8a7a; --bad-soft:#331714;
+    --shadow:0 10px 30px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,[role="button"],select,summary{min-height:2.25rem}
+input:not([type="checkbox"]){min-height:2.75rem}
+a{color:var(--brand)}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
+/* header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:12px;padding:10px 0}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-height:44px}
+.logo svg{width:42px;height:42px;flex:none;border-radius:11px;box-shadow:var(--shadow)}
+.logo b{font-size:1.28rem;font-weight:800;letter-spacing:-.02em}
+.logo b span{color:var(--brand)}
+.logo small{display:block;font-size:.68rem;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.hnav{margin-left:auto;display:flex;gap:4px}
+.hnav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:.9rem;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+.hnav a:hover{color:var(--brand);background:var(--surface2)}
+@media(max-width:560px){.hnav a{padding:10px 8px;font-size:.85rem;white-space:nowrap}.hnav a:not(:last-child){display:none}.logo small{display:none}}
+/* hero */
+.hero{padding:36px 0 6px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:999px;
+  padding:4px 12px;font-size:.8rem;font-weight:700;margin-bottom:14px}
+.hero h1{font-size:clamp(1.9rem,5.2vw,3rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 12px;font-weight:800;max-width:22ch}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero p{margin:0;color:var(--muted);font-size:1.05rem;max-width:62ch}
+/* tool card */
+.tool{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+  padding:20px;margin:22px 0 18px}
+.tabs{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:20px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;font-size:.98rem;
+  padding:12px 10px;border-radius:11px;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+.tabs button svg{width:20px;height:20px;flex:none}
+.tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink);box-shadow:var(--shadow)}
+.panel[hidden]{display:none}
+.field label{display:block;font-weight:700;font-size:.9rem;margin:0 0 6px}
+.hint{color:var(--muted);font-size:.86rem;margin:8px 0 0}
+/* plate visual */
+.plate-stage{display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 0 2px}
+.plate{width:min(340px,100%);border:3px solid #1b1b1b;border-radius:12px;overflow:hidden;background:#fff;
+  box-shadow:0 8px 22px rgba(0,0,0,.18);text-align:center;user-select:none}
+.plate-strip{background:#1d4ed8;color:#fff;font-weight:800;letter-spacing:.35em;font-size:.8rem;
+  padding:5px 0 5px .35em;display:flex;align-items:center;justify-content:center;gap:10px;min-height:28px}
+.plate-strip .flag{display:inline-flex;gap:3px;letter-spacing:0}
+.plate-strip .flag i{width:9px;height:9px;border-radius:50%;display:block}
+.plate.old .plate-strip{background:#d8d8d8;color:#333;letter-spacing:.12em}
+.plate-chars{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:clamp(2rem,9vw,2.7rem);
+  letter-spacing:.14em;color:#111;padding:10px 6px 14px;line-height:1;white-space:nowrap}
+.plate-chars .ghost{color:#c9c9c9}
+.plate-input{width:min(340px,100%);text-align:center;font-family:"IBM Plex Mono",monospace;font-weight:700;
+  font-size:1.35rem;letter-spacing:.22em;text-transform:uppercase;padding:12px;border:2px solid var(--line);
+  border-radius:12px;background:var(--surface);color:var(--ink)}
+.plate-input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)}
+.plate-input.invalid{border-color:var(--bad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;cursor:pointer;
+  font:inherit;font-weight:800;font-size:1rem;padding:13px 26px;min-height:50px;text-decoration:none}
+.btn svg{width:19px;height:19px;flex:none}
+.btn-primary{background:var(--brand);color:var(--brand-ink)}
+.btn-primary:hover{background:var(--brand2)}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed}
+.btn-ghost{background:var(--surface2);color:var(--ink);border:1.5px solid var(--line);font-size:.92rem;padding:10px 16px;min-height:44px}
+.btn-ghost:hover{border-color:var(--brand2);color:var(--brand)}
+.btn-wa{background:#1faa55;color:#fff;font-size:.92rem;padding:10px 16px;min-height:44px}
+.btn-wa:hover{background:#178a44}
+.plate-actions{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.plate-actions .btn-primary{width:min(340px,100%)}
+/* manual */
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.seg button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;
+  padding:9px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.manual-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:720px){.manual-grid{grid-template-columns:1fr}}
+.combo{position:relative}
+.combo input{width:100%;padding:12px 38px 12px 14px;border:2px solid var(--line);border-radius:12px;
+  background:var(--surface);color:var(--ink);font:inherit;font-size:1rem}
+.combo input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent)}
+.combo input:disabled{opacity:.55;background:var(--surface2)}
+.combo .chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;width:18px;height:18px}
+.combo-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);max-height:280px;overflow:auto;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;margin:0;list-style:none}
+.combo-list[hidden]{display:none}
+.combo-list li{padding:11px 12px;border-radius:9px;cursor:pointer;font-size:.96rem;min-height:44px;display:flex;align-items:center}
+.combo-list li:hover,.combo-list li.active{background:var(--surface2)}
+.combo-list li.none{color:var(--muted);cursor:default}
+.manual-actions{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+/* status / loading / error */
+.status{margin:18px 0}
+.loading{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:28px 16px;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius)}
+.spinner{width:38px;height:38px;border-radius:50%;border:4px solid var(--surface2);border-top-color:var(--brand);
+  animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}html{scroll-behavior:auto}}
+.loading b{font-size:1.02rem}
+.loading .stage{color:var(--muted);margin:0;max-width:52ch}
+.loading .timer{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--brand);font-size:1.1rem}
+.progress{width:min(360px,100%);height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .6s ease}
+.error-box{background:var(--bad-soft);border:1.5px solid color-mix(in srgb,var(--bad) 40%,transparent);
+  border-radius:var(--radius);padding:18px}
+.error-box h3{margin:0 0 6px;font-size:1.05rem}
+.error-box p{margin:0 0 14px;color:var(--ink)}
+.error-actions{display:flex;gap:10px;flex-wrap:wrap}
+/* result */
+.result{display:flex;flex-direction:column;gap:16px;margin:18px 0}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 14px;font-size:1.12rem;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card-head{display:flex;align-items:flex-start;gap:14px}
+.brand-logo{width:56px;height:56px;object-fit:contain;margin-left:auto;flex:none;background:#fff;border-radius:12px;padding:6px;border:1px solid var(--line)}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px}
+.info-row .k{display:block;color:var(--muted);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.info-row .v{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+.price-card{text-align:center;padding:26px 20px}
+.price-label{color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;margin:0}
+.price{font-size:clamp(2.2rem,8vw,3.4rem);font-weight:800;letter-spacing:-.03em;color:var(--brand);line-height:1.1;margin:6px 0 4px}
+.price-model{font-weight:700;margin:0}
+.price-ref{color:var(--muted);margin:4px 0 0;font-size:.92rem}
+.warn-note{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:.92rem;text-align:left}
+.saved-badge{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:999px;padding:5px 6px 5px 12px;font-size:.82rem;font-weight:700;color:var(--muted)}
+.saved-badge button{border:0;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:800;font-size:.8rem;
+  border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.code-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.code-chip{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--surface2);border:1px dashed var(--line);
+  padding:8px 14px;border-radius:10px}
+.result-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.fav-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+/* candidates */
+.model-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.model-item{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px}
+.model-item.is-selected{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 7%,var(--surface))}
+.model-item-main{flex:1;min-width:0}
+.model-item-code{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted);font-weight:700}
+.model-item-name{display:block;font-weight:700;overflow-wrap:anywhere}
+.model-item-side{text-align:right;flex:none}
+.model-item-value{display:block;font-weight:800;color:var(--brand);white-space:nowrap}
+.model-item-check{font-size:.82rem;font-weight:800;color:var(--good)}
+.model-select-btn{margin-top:4px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;
+  font-weight:700;font-size:.85rem;border-radius:9px;padding:8px 14px;cursor:pointer;min-height:40px}
+.model-select-btn:hover{border-color:var(--brand);color:var(--brand)}
+@media(max-width:520px){.model-item{align-items:flex-start}.model-item-value{white-space:normal}}
+/* history + ipva */
+.hist-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:var(--surface2);border-radius:12px;padding:12px 14px}
+.stat .k{display:block;color:var(--muted);font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.stat .v{font-weight:800;font-size:1.05rem}
+.stat .v.up{color:var(--bad)} .stat .v.down{color:var(--good)}
+.chart-wrap{overflow:hidden}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.chart-note{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.ipva-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.ipva-row .field{min-width:180px;flex:1}
+.ipva-row select{width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--surface);
+  color:var(--ink);font:inherit;font-size:1rem;min-height:50px}
+.ipva-value{font-size:1.7rem;font-weight:800;color:var(--brand);line-height:1.15}
+.ipva-detail{color:var(--muted);font-size:.9rem;margin:2px 0 0;max-width:60ch}
+/* recentes / favoritos */
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+@media(max-width:720px){.lists{grid-template-columns:1fr}}
+.list-card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:18px}
+.list-card h2{margin:0 0 12px;font-size:1.02rem;display:flex;align-items:center;gap:8px}
+.list-card h2 svg{width:19px;height:19px;color:var(--brand)}
+.list-card .clear{margin-left:auto;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;
+  font-size:.82rem;cursor:pointer;padding:8px;min-height:40px}
+.list-card .clear:hover{color:var(--bad)}
+.mini-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mini-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);
+  background:var(--surface);border-radius:12px;padding:11px 13px;cursor:pointer;font:inherit;color:var(--ink);min-height:52px}
+.mini-item:hover{border-color:var(--brand2)}
+.mini-item .t{flex:1;min-width:0}
+.mini-item .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-item .t small{color:var(--muted)}
+.mini-item .p{font-weight:800;color:var(--brand);white-space:nowrap}
+.empty-note{color:var(--muted);margin:0;font-size:.93rem}
+/* ad */
+.ad-slot{margin:26px auto 6px;max-width:728px;text-align:center}
+.ad-slot[hidden]{display:none}
+.ad-slot small{display:block;color:var(--muted);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+/* faq */
+.faq{margin:30px 0 8px}
+.faq h2{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 14px}
+.faq details{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;padding:4px 18px}
+.faq summary{font-weight:800;cursor:pointer;padding:12px 0;min-height:48px;display:flex;align-items:center}
+.faq details p{margin:0 0 14px;color:var(--muted)}
+/* footer */
+footer{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 40px;color:var(--muted);font-size:.92rem}
+.family{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.family a{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:700;
+  font-size:.88rem;padding:9px 14px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
+.family a:hover{border-color:var(--brand);color:var(--brand)}
+footer p{margin:6px 0}
+.toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:700;
+  padding:12px 20px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:50;
+  max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hbar">
+    <a class="logo" href="./" aria-label="FipeFácil, início">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b6e3f"/><rect x="11" y="9" width="9" height="46" rx="4" fill="#a7e8c3"/><rect x="11" y="22" width="9" height="3" fill="#0b6e3f"/><rect x="11" y="37" width="9" height="3" fill="#0b6e3f"/><rect x="27" y="20" width="28" height="24" rx="4" fill="#fff"/><rect x="27" y="20" width="28" height="7" rx="3" fill="#1d4ed8"/><rect x="31" y="33" width="20" height="4" rx="2" fill="#14231a"/></svg>
+      <span><b>Fipe<span>Fácil</span></b><small>família Bambu</small></span>
+    </a>
+    <nav class="hnav" aria-label="Navegação">
+      <a href="#consulta">Consultar</a>
+      <a href="#faq">Dúvidas</a>
+      <a href="https://mariobignami.github.io/">Portal Bambu</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="badge">Grátis · sem cadastro · direto ao ponto</span>
+    <h1>Quanto vale o veículo? Veja a <em>Tabela FIPE pela placa</em>.</h1>
+    <p>Digite a placa e receba o valor FIPE, os dados do veículo e o histórico de preços. Prefere escolher na mão? Busque por marca, modelo e ano, de carros, motos e caminhões.</p>
+  </section>
+
+  <section class="tool" id="consulta" aria-label="Consulta FIPE">
+    <div class="tabs" role="tablist" aria-label="Modo de consulta">
+      <button type="button" role="tab" id="tab-plate" aria-selected="true" aria-controls="panel-plate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M2 10h20M6 14.5h4M13 14.5h5"/></svg>
+        Por placa
+      </button>
+      <button type="button" role="tab" id="tab-manual" aria-selected="false" aria-controls="panel-manual">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        Marca e modelo
+      </button>
+    </div>
+
+    <div class="panel" id="panel-plate" role="tabpanel" aria-labelledby="tab-plate">
+      <div class="plate-stage">
+        <div class="plate" id="plate-visual" aria-hidden="true">
+          <div class="plate-strip" id="plate-strip"><span id="plate-strip-text">BRASIL</span><span class="flag" id="plate-flag"><i style="background:#22c55e"></i><i style="background:#facc15"></i><i style="background:#3b82f6"></i></span></div>
+          <div class="plate-chars" id="plate-chars"></div>
+        </div>
+        <div class="plate-actions">
+          <label for="plate-input" style="font-weight:700">Placa do veículo</label>
+          <input class="plate-input" id="plate-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
+                 spellcheck="false" maxlength="8" placeholder="ABC1D23" aria-describedby="plate-hint">
+          <p class="hint" id="plate-hint">Formato Mercosul (ABC1D23) ou antigo (ABC-1234).</p>
+          <button type="button" class="btn btn-primary" id="plate-btn" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            Consultar placa
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+      <div class="seg" role="group" aria-label="Tipo de veículo">
+        <button type="button" data-type="cars" aria-pressed="true">Carros</button>
+        <button type="button" data-type="motorcycles" aria-pressed="false">Motos</button>
+        <button type="button" data-type="trucks" aria-pressed="false">Caminhões</button>
+      </div>
+      <div class="manual-grid">
+        <div class="field"><label for="brand-input">Marca</label><div class="combo" id="brand-combo"></div></div>
+        <div class="field"><label for="model-input">Modelo</label><div class="combo" id="model-combo"></div></div>
+        <div class="field"><label for="year-input">Ano e combustível</label><div class="combo" id="year-combo"></div></div>
+      </div>
+      <div class="manual-actions">
+        <button type="button" class="btn btn-primary" id="manual-btn" disabled>Consultar valor FIPE</button>
+        <span class="hint" id="manual-hint">Comece escolhendo a marca. Dá para digitar para filtrar.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="status" id="status" aria-live="polite"></div>
+  <div id="result"></div>
+
+  <section class="lists" id="lists" hidden>
+    <div class="list-card" id="recent-card" hidden>
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Consultas recentes
+        <button type="button" class="clear" id="clear-recent">Limpar</button></h2>
+      <ul class="mini-list" id="recent-list"></ul>
+    </div>
+    <div class="list-card" id="fav-card" hidden>
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.9l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"/></svg>Favoritos</h2>
+      <ul class="mini-list" id="fav-list"></ul>
+    </div>
+  </section>
+
+  <!-- Anúncio: depois da ferramenta e do resultado, longe dos botões. Colapsa se não preencher. -->
+  <div class="ad-slot" id="ad-slot" hidden>
+    <small>Publicidade</small>
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-5726177251340565"
+         data-ad-format="auto" data-full-width-responsive="true"></ins>
+  </div>
+
+  <section class="faq" id="faq">
+    <h2>Perguntas frequentes</h2>
+    <details>
+      <summary>A Tabela FIPE oficial consulta por placa?</summary>
+      <p>Não. A FIPE publica os preços médios por marca, modelo e ano, sem ligação com placas. Na consulta por placa, identificamos o veículo e apontamos o modelo FIPE mais provável; quando existem versões parecidas do mesmo ano, mostramos as candidatas para você confirmar qual é a sua.</p>
+    </details>
+    <details>
+      <summary>O valor FIPE é o preço de venda do meu carro?</summary>
+      <p>É uma média nacional de preços praticados, usada como referência em negociações, seguros e financiamentos. O valor real varia com estado de conservação, quilometragem, região e opcionais.</p>
+    </details>
+    <details>
+      <summary>Por que a consulta por placa às vezes demora?</summary>
+      <p>Ela depende de uma fonte pública externa que nem sempre responde rápido, e o servidor gratuito que faz essa busca pode estar "dormindo" na primeira consulta do dia. Quando isso acontece, mostramos o andamento e tentamos de novo automaticamente. A busca por marca e modelo é sempre rápida.</p>
+    </details>
+    <details>
+      <summary>O IPVA mostrado é o valor oficial?</summary>
+      <p>Não, é uma estimativa: aplicamos a alíquota de referência do estado sobre o valor FIPE. O IPVA oficial usa o valor venal definido pela Secretaria da Fazenda, com regras próprias de desconto, isenção por idade do veículo e combustível. Confira sempre o aviso de cobrança do seu estado.</p>
+    </details>
+    <details>
+      <summary>Minha placa fica salva em algum servidor?</summary>
+      <p>Aqui não há cadastro nem conta. A placa é enviada só para fazer a consulta e o resultado fica guardado apenas no seu navegador, para a próxima consulta ser instantânea. Você pode limpar isso a qualquer momento apagando os dados do site no navegador.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong style="color:var(--ink)">FipeFácil</strong> faz parte da família Bambu, ferramentas gratuitas que rodam no seu navegador:</p>
+    <nav class="family" aria-label="Sites da família Bambu">
+      <a href="https://mariobignami.github.io/">Portal Bambu</a>
+      <a href="https://mariobignami.github.io/bambupdf/">BambuPDF</a>
+      <a href="https://mariobignami.github.io/bambu-dev/">BambuDev</a>
+      <a href="https://mariobignami.github.io/bambu-calc/">BambuCalc</a>
+      <a href="https://mariobignami.github.io/bambu-foto/">BambuFoto</a>
+      <a href="https://mariobignami.github.io/bambu-qr/">BambuQR</a>
+      <a href="https://mariobignami.github.io/bambu-curriculo/">BambuCurrículo</a>
+      <a href="https://mariobignami.github.io/bambu-video/">BambuVídeo</a>
+      <a href="https://mariobignami.github.io/bambu-negocio/">BambuNegócio</a>
+    </nav>
+    <p>Preços da Tabela FIPE via API pública <a href="https://fipe.parallelum.com.br" target="_blank" rel="noopener noreferrer">fipe.parallelum.com.br</a>. A identificação pela placa usa fonte pública externa e pode indicar um modelo provável, não uma certidão do veículo.</p>
+    <p>Sem cadastro. Recentes, favoritos e o cache das consultas ficam só no seu navegador.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ============================== constantes ============================== */
+var PLATE_API = 'https://fipefacil-api.onrender.com';
+var FIPE_API = 'https://fipe.parallelum.com.br/api/v2';
+var PLATE_CACHE_MS = 24 * 60 * 60 * 1000;
+var LIST_CACHE_MS = 7 * 24 * 60 * 60 * 1000;
+var PLATE_TIMEOUT_MS = 45000;
+
+/* Alíquota de referência do IPVA (carro de passeio, 2026). Varia por
+   combustível, potência e ano: é estimativa, não o valor oficial. */
+var IPVA = {
+  AC:['Acre',2], AL:['Alagoas',3], AP:['Amapá',3], AM:['Amazonas',2], BA:['Bahia',2.5],
+  CE:['Ceará',3], DF:['Distrito Federal',3], ES:['Espírito Santo',2], GO:['Goiás',3.75],
+  MA:['Maranhão',2.5], MT:['Mato Grosso',3], MS:['Mato Grosso do Sul',3.5], MG:['Minas Gerais',4],
+  PA:['Pará',2.5], PB:['Paraíba',2.5], PR:['Paraná',1.9], PE:['Pernambuco',2.4], PI:['Piauí',3],
+  RJ:['Rio de Janeiro',4], RN:['Rio Grande do Norte',3], RS:['Rio Grande do Sul',3],
+  RO:['Rondônia',3], RR:['Roraima',3], SC:['Santa Catarina',2], SP:['São Paulo',4],
+  SE:['Sergipe',2.5], TO:['Tocantins',2.5]
+};
+
+var $ = function (s, el) { return (el || document).querySelector(s); };
+var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function norm(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function parsePrice(v) {
+  if (typeof v === 'number') return v;
+  if (!v) return 0;
+  var n = parseFloat(String(v).replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+function fmtBRL(n) {
+  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+function fmtDateTime(ts) {
+  var d = new Date(ts);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+var toastTimer = null;
+function toast(msg) {
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function copyText(text, okMsg) {
+  function done() { toast(okMsg || 'Copiado.'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+  } else { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+}
+/* localStorage defensivo (modo privado pode bloquear) */
+var store = {
+  get: function (k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function track(name, params) {
+  try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) {}
+}
+/* ============================== estado ============================== */
+var state = {
+  tab: 'plate',
+  type: 'cars',
+  brand: null, model: null, year: null,
+  current: null,          /* resultado exibido (p/ compartilhar/favoritar/IPVA) */
+  plateData: null,        /* payload bruto da placa */
+  plateSelected: null,    /* candidato FIPE selecionado */
+  loading: false,
+  warmupAt: 0
+};
+
+/* ============================== abas ============================== */
+function setTab(tab) {
+  state.tab = tab;
+  $('#tab-plate').setAttribute('aria-selected', tab === 'plate' ? 'true' : 'false');
+  $('#tab-manual').setAttribute('aria-selected', tab === 'manual' ? 'true' : 'false');
+  $('#panel-plate').hidden = tab !== 'plate';
+  $('#panel-manual').hidden = tab === 'plate';
+  if (tab === 'plate') warmup();
+  if (tab === 'manual') ensureBrands();
+}
+$('#tab-plate').addEventListener('click', function () { setTab('plate'); });
+$('#tab-manual').addEventListener('click', function () { setTab('manual'); });
+
+/* ============================== placa: visual + entrada ============================== */
+function normalizePlate(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); }
+function plateFormat(p) {
+  if (/^[A-Z]{3}\d{4}$/.test(p)) return 'old';
+  if (/^[A-Z]{3}\d[A-Z]\d{2}$/.test(p)) return 'mercosul';
+  /* parcial: 5ª posição letra indica Mercosul, dígito indica antiga */
+  if (p.length >= 5) return /[A-Z]/.test(p[4]) ? 'mercosul' : 'old';
+  return 'mercosul';
+}
+function isValidPlate(p) { return /^[A-Z]{3}\d{4}$/.test(p) || /^[A-Z]{3}\d[A-Z]\d{2}$/.test(p); }
+
+function renderPlateVisual() {
+  var p = normalizePlate($('#plate-input').value);
+  var fmt = plateFormat(p);
+  var visual = $('#plate-visual');
+  visual.classList.toggle('old', fmt === 'old');
+  $('#plate-strip-text').textContent = fmt === 'old' ? 'BRASIL' : 'BRASIL';
+  $('#plate-flag').style.display = fmt === 'old' ? 'none' : 'inline-flex';
+  var chars = '';
+  for (var i = 0; i < 7; i++) {
+    if (fmt === 'old' && i === 3) chars += '<span class="ghost">-</span>';
+    chars += p[i] ? esc(p[i]) : '<span class="ghost">•</span>';
+  }
+  $('#plate-chars').innerHTML = chars;
+  var valid = isValidPlate(p);
+  $('#plate-btn').disabled = !valid || state.loading;
+  $('#plate-input').classList.toggle('invalid', p.length === 7 && !valid);
+  $('#plate-hint').textContent = (p.length === 7 && !valid)
+    ? 'Essa placa não parece válida. Confira os caracteres: ABC1D23 ou ABC-1234.'
+    : 'Formato Mercosul (ABC1D23) ou antigo (ABC-1234).';
+  return p;
+}
+$('#plate-input').addEventListener('input', function () {
+  var p = normalizePlate(this.value);
+  this.value = plateFormat(p) === 'old' && p.length > 3 ? p.slice(0, 3) + '-' + p.slice(3) : p;
+  renderPlateVisual();
+  if (p.length >= 3) warmup(); /* pré-aquece enquanto digita */
+});
+$('#plate-input').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && !$('#plate-btn').disabled) searchPlate(false);
+});
+$('#plate-btn').addEventListener('click', function () { searchPlate(false); });
+
+/* Pré-aquecimento silencioso do backend (Render gratuito dorme). */
+function warmup() {
+  var now = Date.now();
+  if (now - state.warmupAt < 60000) return;
+  state.warmupAt = now;
+  fetch(PLATE_API + '/api/warmup', { method: 'GET' }).catch(function () {});
+}
+
+/* ============================== status ============================== */
+var loadTimer = null;
+function showLoading(kind) {
+  var started = Date.now();
+  $('#status').innerHTML =
+    '<div class="loading" role="status">' +
+      '<div class="spinner" aria-hidden="true"></div>' +
+      '<b>' + (kind === 'plate' ? 'Consultando a placa…' : 'Consultando a Tabela FIPE…') + '</b>' +
+      (kind === 'plate'
+        ? '<p class="stage" id="load-stage">Acordando o servidor de consulta…</p>' +
+          '<div class="progress" aria-hidden="true"><i id="load-bar" style="width:8%"></i></div>' +
+          '<span class="timer" id="load-timer">0s</span>'
+        : '<p class="stage">Buscando marca, modelo e ano na tabela do mês.</p>') +
+    '</div>';
+  clearInterval(loadTimer);
+  if (kind === 'plate') {
+    loadTimer = setInterval(function () {
+      var s = Math.floor((Date.now() - started) / 1000);
+      var timer = $('#load-timer'), stage = $('#load-stage'), bar = $('#load-bar');
+      if (!timer) { clearInterval(loadTimer); return; }
+      timer.textContent = s + 's';
+      if (bar) bar.style.width = Math.min(92, 8 + s * 3.2) + '%';
+      if (stage) {
+        stage.textContent =
+          s < 4  ? 'Acordando o servidor de consulta…' :
+          s < 12 ? 'Consultando a fonte pública da placa…' :
+          s < 25 ? 'A fonte está lenta hoje. Quase lá, não feche a página…' :
+                   'Ainda tentando. Se passar de 45s, tentamos de novo automaticamente.';
+      }
+    }, 500);
+  }
+}
+function clearStatus() { clearInterval(loadTimer); $('#status').innerHTML = ''; }
+
+var ERROR_TEXT = {
+  PLATE_NOT_FOUND: ['Placa não encontrada', 'A fonte pública não localizou essa placa. Confira se digitou certo ou busque por marca e modelo, que sempre funciona.'],
+  SOURCE_BLOCKED: ['Fonte da placa indisponível', 'A fonte pública bloqueou a consulta neste momento. Isso costuma passar em alguns minutos. Enquanto isso, a busca por marca e modelo resolve.'],
+  SOURCE_RATE_LIMITED: ['Muitas consultas agora', 'A fonte pública limitou as consultas por alguns instantes. Aguarde um pouco e tente de novo, ou busque por marca e modelo.'],
+  SOURCE_TIMEOUT: ['A fonte demorou demais', 'A consulta passou do tempo limite mesmo após tentar de novo. Tente outra vez em instantes ou busque por marca e modelo.'],
+  SOURCE_UNAVAILABLE: ['Fonte da placa fora do ar', 'Não conseguimos falar com a fonte pública da placa agora. Tente de novo em instantes ou busque por marca e modelo.'],
+  BROWSER_UNAVAILABLE: ['Servidor de consulta indisponível', 'O servidor que faz a busca pela placa não respondeu. Tente de novo em instantes ou busque por marca e modelo.'],
+  NETWORK_ERROR: ['Sem conexão com o servidor', 'Verifique sua internet e tente de novo. A busca por marca e modelo também está disponível.']
+};
+function showError(code, serverMsg, plate) {
+  clearInterval(loadTimer);
+  var pair = ERROR_TEXT[code] || ['Não foi possível consultar', serverMsg || 'Algo falhou na consulta. Tente de novo ou busque por marca e modelo.'];
+  $('#status').innerHTML =
+    '<div class="error-box" role="alert"><h3>' + esc(pair[0]) + '</h3><p>' + esc(pair[1]) + '</p>' +
+    '<div class="error-actions">' +
+      '<button type="button" class="btn btn-primary" id="err-retry" style="min-height:46px;padding:10px 20px">Tentar de novo</button>' +
+      '<button type="button" class="btn btn-ghost" id="err-manual">Buscar por marca e modelo</button>' +
+    '</div></div>';
+  $('#err-retry').addEventListener('click', function () { searchPlate(true); });
+  $('#err-manual').addEventListener('click', function () {
+    setTab('manual');
+    $('#consulta').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var bi = $('#brand-input'); if (bi) bi.focus();
+  });
+  track('plate_error', { code: code || 'unknown' });
+}
+
+/* ============================== consulta por placa ============================== */
+function plateCacheGet(plate) {
+  var hit = store.get('ff:plate:' + plate);
+  if (hit && hit.ts && Date.now() - hit.ts < PLATE_CACHE_MS && hit.data) return hit;
+  return null;
+}
+function fetchPlateOnce(plate) {
+  var ctrl = ('AbortController' in window) ? new AbortController() : null;
+  var killer = ctrl ? setTimeout(function () { ctrl.abort(); }, PLATE_TIMEOUT_MS) : null;
+  return fetch(PLATE_API + '/api/placa?placa=' + encodeURIComponent(plate),
+               ctrl ? { signal: ctrl.signal } : {})
+    .then(function (res) {
+      if (killer) clearTimeout(killer);
+      return res.json().catch(function () { return null; }).then(function (payload) {
+        if (!res.ok) {
+          var err = new Error('plate lookup failed');
+          err.code = (payload && payload.error && payload.error.code) || 'SOURCE_UNAVAILABLE';
+          err.serverMsg = payload && payload.error && payload.error.message;
+          throw err;
+        }
+        return payload;
+      });
+    })
+    .catch(function (err) {
+      if (killer) clearTimeout(killer);
+      if (err && err.name === 'AbortError') { err.code = 'SOURCE_TIMEOUT'; }
+      else if (err && !err.code) { err.code = 'NETWORK_ERROR'; }
+      throw err;
+    });
+}
+function searchPlate(forceFresh) {
+  var plate = normalizePlate($('#plate-input').value);
+  if (!isValidPlate(plate) || state.loading) return;
+  clearStatus();
+  if (!forceFresh) {
+    var cached = plateCacheGet(plate);
+    if (cached) {
+      renderPlateResult(cached.data, plate, cached.ts);
+      track('plate_cache_hit');
+      return;
+    }
+  }
+  state.loading = true;
+  renderPlateVisual();
+  $('#result').innerHTML = '';
+  showLoading('plate');
+  var attempt = function (isRetry) {
+    return fetchPlateOnce(plate).catch(function (err) {
+      var retryable = err.code === 'SOURCE_TIMEOUT' || err.code === 'SOURCE_UNAVAILABLE';
+      if (retryable && !isRetry) {
+        var stage = $('#load-stage');
+        if (stage) stage.textContent = 'Primeira tentativa falhou. Tentando de novo automaticamente…';
+        return attempt(true);
+      }
+      throw err;
+    });
+  };
+  attempt(false).then(function (data) {
+    state.loading = false;
+    renderPlateVisual();
+    clearStatus();
+    store.set('ff:plate:' + plate, { ts: Date.now(), data: data });
+    renderPlateResult(data, plate, null);
+    track('plate_success');
+  }).catch(function (err) {
+    state.loading = false;
+    renderPlateVisual();
+    showError(err.code, err.serverMsg, plate);
+  });
+}
+
+/* Normaliza o payload do scraping (nomes variam conforme a fonte). */
+function normalizePlatePayload(data, plate) {
+  data = data || {};
+  var v = data.vehicle || data.veiculo || {};
+  var primary = data.fipePrimary || (data.fipe && (data.fipe.primary || data.fipe)) || null;
+  var others = data.sameYearModels || (data.fipe && data.fipe.candidates) || data.candidates || [];
+  function cand(c) {
+    if (!c) return null;
+    return {
+      code: c.code || c.codigoFipe || c.codeFipe || '',
+      model: c.model || c.modelo || '',
+      value: c.value || c.price || c.valor || '',
+      referenceMonth: c.referenceMonth || c.mesReferencia || '',
+      matchScore: (typeof c.matchScore === 'number') ? c.matchScore : null,
+      ambiguousCount: c.ambiguousCount || 1
+    };
+  }
+  var candidates = [cand(primary)].concat((others || []).map(cand)).filter(Boolean);
+  /* remove duplicados por código+modelo */
+  var seen = {};
+  candidates = candidates.filter(function (c) {
+    var k = c.code + '|' + c.model;
+    if (seen[k]) return false; seen[k] = true; return true;
+  });
+  return {
+    vehicle: {
+      plate: v.plate || plate,
+      brand: v.brand || v.marca || '',
+      brandLogo: v.brandLogo || v.logo || '',
+      model: v.model || v.modelo || '',
+      year: v.year || v.anoModelo || v.ano || '',
+      manufactureYear: v.manufactureYear || '',
+      color: v.color || v.cor || '',
+      fuel: v.fuel || v.combustivel || '',
+      category: v.category || v.categoria || v.tipo || '',
+      power: v.power || v.potencia || '',
+      engineSize: v.engineSize || v.cilindrada || '',
+      chassis: v.chassis || v.chassi || '',
+      city: v.city || v.cidade || v.municipio || '',
+      state: v.state || v.uf || v.estado || ''
+    },
+    candidates: candidates,
+    candidatesCount: data.candidatesCount || candidates.length,
+    meta: data.meta || {}
+  };
+}
+function typeFromCategory(cat) {
+  var c = norm(cat);
+  if (c.indexOf('motocicleta') >= 0 || c.indexOf('ciclomotor') >= 0 || c.indexOf('motoneta') >= 0) return 'motorcycles';
+  if (c.indexOf('caminhao') >= 0 || c.indexOf('onibus') >= 0 || c.indexOf('micro') >= 0) return 'trucks';
+  return 'cars';
+}
+/* ============================== resultado (compartilhado) ============================== */
+function infoRow(k, v) {
+  if (v == null || v === '') return '';
+  return '<div class="info-row"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>';
+}
+function actionsHTML() {
+  var fav = state.current && isFavorite(state.current.key);
+  return '<div class="result-actions">' +
+    '<button type="button" class="btn btn-wa" id="act-wa">' +
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg>' +
+      'Enviar no WhatsApp</button>' +
+    '<button type="button" class="btn btn-ghost" id="act-copy">Copiar resumo</button>' +
+    '<button type="button" class="btn btn-ghost fav-btn" id="act-fav" aria-pressed="' + (fav ? 'true' : 'false') + '">' +
+      (fav ? '★ Favoritado' : '☆ Favoritar') + '</button>' +
+    '<button type="button" class="btn btn-ghost" id="act-new">Nova consulta</button>' +
+  '</div>';
+}
+function priceCardHTML(opts) {
+  var priceNum = parsePrice(opts.value);
+  return '<section class="card price-card" aria-label="Valor FIPE">' +
+    '<p class="price-label">' + esc(opts.label) + '</p>' +
+    '<div class="price">' + esc(opts.value ? (priceNum ? fmtBRL(priceNum) : opts.value) : 'Valor indisponível') + '</div>' +
+    (opts.model ? '<p class="price-model">' + esc(opts.model) + '</p>' : '') +
+    (opts.referenceMonth ? '<p class="price-ref">Tabela FIPE de ' + esc(opts.referenceMonth) + '</p>' : '') +
+    (opts.note ? '<p class="warn-note">' + opts.note + '</p>' : '') +
+    (opts.code
+      ? '<div class="code-row"><span style="color:var(--muted);font-weight:700">Código FIPE</span>' +
+        '<span class="code-chip">' + esc(opts.code) + '</span>' +
+        '<button type="button" class="btn btn-ghost" id="act-copy-code" style="min-height:40px;padding:8px 14px">Copiar código</button></div>'
+      : '') +
+    actionsHTML() +
+  '</section>';
+}
+function bindResultActions() {
+  var wa = $('#act-wa'), cp = $('#act-copy'), fv = $('#act-fav'), nw = $('#act-new'), cc = $('#act-copy-code');
+  if (wa) wa.addEventListener('click', function () {
+    window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
+    track('share_whatsapp');
+  });
+  if (cp) cp.addEventListener('click', function () { copyText(shareText(), 'Resumo copiado.'); });
+  if (cc) cc.addEventListener('click', function () { copyText(state.current.code, 'Código FIPE copiado.'); });
+  if (fv) fv.addEventListener('click', function () {
+    toggleFavorite(state.current);
+    var on = isFavorite(state.current.key);
+    fv.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fv.textContent = on ? '★ Favoritado' : '☆ Favoritar';
+    toast(on ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+  });
+  if (nw) nw.addEventListener('click', function () {
+    $('#result').innerHTML = ''; clearStatus(); state.current = null;
+    $('#consulta').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (state.tab === 'plate') $('#plate-input').focus();
+  });
+}
+function shareText() {
+  var c = state.current || {};
+  var lines = ['FipeFácil: ' + (c.title || 'consulta FIPE')];
+  if (c.plate) lines.push('Placa: ' + c.plate);
+  if (c.subtitle) lines.push(c.subtitle);
+  lines.push('Valor FIPE: ' + (c.priceText || '—') + (c.referenceMonth ? ' (tabela de ' + c.referenceMonth + ')' : ''));
+  if (c.code) lines.push('Código FIPE: ' + c.code);
+  lines.push('Consulte grátis: https://mariobignami.github.io/fipefacil/');
+  return lines.join('\n');
+}
+
+/* ---------- IPVA estimado ---------- */
+function ipvaCardHTML(defaultUF) {
+  var opts = Object.keys(IPVA).map(function (uf) {
+    return '<option value="' + uf + '"' + (uf === defaultUF ? ' selected' : '') + '>' +
+      uf + ' · ' + esc(IPVA[uf][0]) + ' (' + String(IPVA[uf][1]).replace('.', ',') + '%)</option>';
+  }).join('');
+  return '<section class="card" aria-label="IPVA estimado"><h2>IPVA estimado</h2>' +
+    '<div class="ipva-row"><div class="field"><label for="ipva-uf">Estado de registro</label>' +
+    '<select id="ipva-uf">' + opts + '</select></div>' +
+    '<div><div class="ipva-value" id="ipva-value">—</div>' +
+    '<p class="ipva-detail" id="ipva-detail"></p></div></div>' +
+    '<p class="chart-note">Estimativa com a alíquota de referência de carro de passeio sobre o valor FIPE. ' +
+    'O IPVA oficial usa o valor venal da Secretaria da Fazenda e varia por combustível, potência e idade do veículo ' +
+    '(veículos de passageiros com 20 anos ou mais têm não incidência nacional). Confira o aviso do seu estado.</p></section>';
+}
+function bindIpva(priceNum, modelYear) {
+  var sel = $('#ipva-uf');
+  if (!sel) return;
+  function update() {
+    var uf = sel.value, rate = IPVA[uf][1];
+    $('#ipva-value').textContent = priceNum ? fmtBRL(priceNum * rate / 100) : '—';
+    var extra = '';
+    var y = parseInt(modelYear, 10);
+    if (y && (new Date().getFullYear() - y) >= 20) {
+      extra = ' Atenção: com 20 anos ou mais de fabricação, o veículo pode estar isento.';
+    }
+    $('#ipva-detail').textContent = 'Alíquota de referência de ' + String(rate).replace('.', ',') +
+      '% em ' + IPVA[uf][0] + ' sobre ' + (priceNum ? fmtBRL(priceNum) : 'o valor FIPE') + '.' + extra;
+    store.set('ff:uf', uf);
+  }
+  sel.addEventListener('change', update);
+  update();
+}
+function preferredUF(vehicleState) {
+  var uf = String(vehicleState || '').toUpperCase().slice(0, 2);
+  if (IPVA[uf]) return uf;
+  var saved = store.get('ff:uf');
+  return (saved && IPVA[saved]) ? saved : 'SP';
+}
+
+/* ---------- histórico de preços ---------- */
+var historyCache = {};
+function fetchHistory(type, code, modelYear) {
+  if (!code) return Promise.resolve([]);
+  var key = type + ':' + code + ':' + (modelYear || '');
+  if (historyCache[key]) return Promise.resolve(historyCache[key]);
+  return fetch(FIPE_API + '/' + type + '/' + encodeURIComponent(code) + '/years')
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (years) {
+      if (!Array.isArray(years) || !years.length) return [];
+      var target = String(modelYear || '');
+      var chosen = years.filter(function (y) { return target && String(y.name).indexOf(target) === 0; })[0] || years[0];
+      return fetch(FIPE_API + '/' + type + '/' + encodeURIComponent(code) +
+                   '/years/' + encodeURIComponent(chosen.code) + '/history')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          var list = (data && Array.isArray(data.priceHistory)) ? data.priceHistory : [];
+          var out = list.map(function (it) {
+            return { month: it.month || '', price: parsePrice(it.price), priceText: it.price || '' };
+          }).filter(function (it) { return it.price > 0; }).reverse();
+          historyCache[key] = out;
+          return out;
+        });
+    })
+    .catch(function () { return []; });
+}
+function historyCardHTML() {
+  return '<section class="card" id="history-card" aria-label="Histórico de preços">' +
+    '<h2>Histórico de preços</h2><div id="history-body"><p class="empty-note">Carregando histórico…</p></div></section>';
+}
+function renderHistory(type, code, modelYear) {
+  var body = $('#history-body');
+  if (!body) return;
+  fetchHistory(type, code, modelYear).then(function (hist) {
+    var card = $('#history-card');
+    if (!card) return;
+    if (!hist || hist.length < 2) { card.remove(); return; }
+    var prices = hist.map(function (h) { return h.price; });
+    var min = Math.min.apply(null, prices), max = Math.max.apply(null, prices);
+    var last = hist[hist.length - 1];
+    var refIdx = Math.max(0, hist.length - 13);
+    var ref = hist[refIdx];
+    var months = hist.length - 1 - refIdx;
+    var variation = ref.price ? (last.price - ref.price) / ref.price * 100 : 0;
+    var varText = (variation > 0 ? '+' : '') + variation.toFixed(1).replace('.', ',') + '%';
+    /* gráfico SVG */
+    var W = 720, H = 220, padL = 8, padR = 8, padT = 18, padB = 30;
+    var span = (max - min) || 1;
+    var x = function (i) { return padL + i * (W - padL - padR) / (hist.length - 1); };
+    var y = function (p) { return padT + (1 - (p - min) / span) * (H - padT - padB); };
+    var pts = hist.map(function (h, i) { return x(i).toFixed(1) + ',' + y(h.price).toFixed(1); }).join(' ');
+    var area = 'M' + x(0).toFixed(1) + ',' + (H - padB) + ' L' + pts.replace(/ /g, ' L') +
+               ' L' + x(hist.length - 1).toFixed(1) + ',' + (H - padB) + ' Z';
+    var dots = hist.map(function (h, i) {
+      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(h.price).toFixed(1) + '" r="' +
+        (i === hist.length - 1 ? 5 : 3) + '" fill="var(--brand)"><title>' +
+        esc(h.month) + ': ' + esc(h.priceText || fmtBRL(h.price)) + '</title></circle>';
+    }).join('');
+    var firstLabel = hist[0].month, lastLabel = last.month;
+    body.innerHTML =
+      '<div class="hist-stats">' +
+        '<div class="stat"><span class="k">Variação em ' + months + ' meses</span>' +
+          '<span class="v ' + (variation > 0.05 ? 'up' : variation < -0.05 ? 'down' : '') + '">' + varText + '</span></div>' +
+        '<div class="stat"><span class="k">Maior no período</span><span class="v">' + fmtBRL(max) + '</span></div>' +
+        '<div class="stat"><span class="k">Menor no período</span><span class="v">' + fmtBRL(min) + '</span></div>' +
+        '<div class="stat"><span class="k">Atual</span><span class="v">' + fmtBRL(last.price) + '</span></div>' +
+      '</div>' +
+      '<div class="chart-wrap"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico do histórico de preços FIPE">' +
+        '<path d="' + area + '" fill="var(--brand)" opacity="0.12"></path>' +
+        '<polyline points="' + pts + '" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>' +
+        dots +
+        '<text x="' + padL + '" y="' + (H - 8) + '" font-size="13" fill="var(--muted)">' + esc(firstLabel) + '</text>' +
+        '<text x="' + (W - padR) + '" y="' + (H - 8) + '" font-size="13" fill="var(--muted)" text-anchor="end">' + esc(lastLabel) + '</text>' +
+      '</svg></div>' +
+      '<p class="chart-note">Valores mensais da Tabela FIPE para este código e ano-modelo. Passe o dedo ou o mouse sobre os pontos para ver cada mês.</p>';
+  });
+}
+
+/* ---------- resultado por placa ---------- */
+function renderPlateResult(rawData, plate, cachedTs) {
+  var data = normalizePlatePayload(rawData, plate);
+  state.plateData = data;
+  var v = data.vehicle;
+  var selected = data.candidates[0] || null;
+  state.plateSelected = selected;
+  var type = typeFromCategory(v.category);
+  var title = [v.brand, v.model].filter(Boolean).join(' ') || 'Veículo da placa ' + plate;
+  var ambiguous = selected && (selected.ambiguousCount > 1 ||
+    (selected.matchScore != null && selected.matchScore < 0.5) || data.candidates.length > 1);
+  state.current = {
+    key: 'plate:' + plate, kind: 'plate', plate: plate, title: title,
+    subtitle: [v.year ? 'Ano ' + v.year : '', v.color, [v.city, v.state].filter(Boolean).join('/')].filter(Boolean).join(' · '),
+    priceText: selected ? (parsePrice(selected.value) ? fmtBRL(parsePrice(selected.value)) : selected.value) : '',
+    priceNum: selected ? parsePrice(selected.value) : 0,
+    code: selected ? selected.code : '',
+    referenceMonth: selected ? selected.referenceMonth : '',
+    modelYear: v.year, type: type
+  };
+  var vehicleRows =
+    infoRow('Modelo', title) + infoRow('Ano/modelo', v.year) +
+    (v.manufactureYear && v.manufactureYear !== v.year ? infoRow('Ano de fabricação', v.manufactureYear) : '') +
+    infoRow('Cor', v.color) + infoRow('Combustível', v.fuel) + infoRow('Categoria', v.category) +
+    infoRow('Potência', v.power) + infoRow('Cilindrada', v.engineSize) +
+    infoRow('Cidade/UF', [v.city, v.state].filter(Boolean).join('/')) +
+    infoRow('Chassi (parcial)', v.chassis);
+  var candidatesHTML = '';
+  if (data.candidates.length) {
+    candidatesHTML = '<section class="card" aria-label="Modelos FIPE candidatos"><h2>Modelos do mesmo ano' +
+      (data.candidatesCount > 1 ? ' (' + data.candidatesCount + ')' : '') + '</h2>' +
+      '<p class="hint" style="margin:0 0 12px">A placa identifica o veículo, mas a FIPE tem várias versões. ' +
+      'Destacamos a mais parecida; se a sua versão for outra, toque em "Usar este".</p>' +
+      '<ul class="model-list">' + data.candidates.map(function (c, i) {
+        var isSel = selected && c.code === selected.code && c.model === selected.model;
+        return '<li class="model-item' + (isSel ? ' is-selected' : '') + '">' +
+          '<div class="model-item-main"><span class="model-item-code">' + esc(c.code || 'sem código') + '</span>' +
+          '<span class="model-item-name">' + esc(c.model || '—') + '</span></div>' +
+          '<div class="model-item-side"><span class="model-item-value">' +
+            esc(parsePrice(c.value) ? fmtBRL(parsePrice(c.value)) : (c.value || '—')) + '</span>' +
+          (isSel ? '<span class="model-item-check">✓ selecionado</span>'
+                 : '<button type="button" class="model-select-btn" data-cand="' + i + '">Usar este</button>') +
+          '</div></li>';
+      }).join('') + '</ul></section>';
+  }
+  $('#result').innerHTML = '<div class="result">' +
+    (cachedTs
+      ? '<div><span class="saved-badge">Resultado salvo neste navegador · ' + esc(fmtDateTime(cachedTs)) +
+        '<button type="button" id="plate-refresh">Atualizar</button></span></div>'
+      : '') +
+    '<section class="card" aria-label="Dados do veículo"><div class="card-head"><h2>Dados do veículo</h2>' +
+      (v.brandLogo ? '<img class="brand-logo" src="' + esc(v.brandLogo) + '" alt="Logo ' + esc(v.brand) +
+        '" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+    '</div><div class="info-grid">' + vehicleRows + '</div>' +
+    (data.meta && data.meta.queriedAt
+      ? '<p class="chart-note">Consulta feita em ' + esc(fmtDateTime(new Date(data.meta.queriedAt).getTime())) + '.</p>' : '') +
+    '</section>' +
+    priceCardHTML({
+      label: ambiguous ? 'Valor FIPE do modelo mais provável' : 'Valor FIPE',
+      value: selected ? selected.value : '',
+      model: selected ? selected.model : '',
+      referenceMonth: selected ? selected.referenceMonth : '',
+      code: selected ? selected.code : '',
+      note: ambiguous
+        ? 'A placa não diferencia a versão exata (câmbio, portas e opcionais mudam o valor). Confira na lista de modelos abaixo e selecione a sua versão.'
+        : ''
+    }) +
+    candidatesHTML +
+    (selected && selected.code ? historyCardHTML() : '') +
+    ipvaCardHTML(preferredUF(v.state)) +
+  '</div>';
+  bindResultActions();
+  bindIpva(state.current.priceNum, v.year);
+  if (selected && selected.code) renderHistory(type, selected.code, v.year);
+  var refresh = $('#plate-refresh');
+  if (refresh) refresh.addEventListener('click', function () { searchPlate(true); });
+  $$('[data-cand]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var c = data.candidates[Number(btn.getAttribute('data-cand'))];
+      if (!c) return;
+      /* promove o candidato escolhido e redesenha */
+      data.candidates = [c].concat(data.candidates.filter(function (x) { return x !== c; }));
+      var raw = { vehicle: rawData.vehicle, fipePrimary: c, sameYearModels: data.candidates.slice(1),
+                  candidatesCount: data.candidatesCount, meta: rawData.meta };
+      renderPlateResult(raw, plate, cachedTs);
+      $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+  addRecent(state.current);
+  revealAd();
+}
+/* ============================== busca manual ============================== */
+var listMemory = {};
+function fetchList(url, cacheKey) {
+  if (listMemory[cacheKey]) return Promise.resolve(listMemory[cacheKey]);
+  var hit = store.get('ff:list:' + cacheKey);
+  if (hit && hit.ts && Date.now() - hit.ts < LIST_CACHE_MS && Array.isArray(hit.data)) {
+    listMemory[cacheKey] = hit.data;
+    return Promise.resolve(hit.data);
+  }
+  return fetch(url).then(function (r) {
+    if (!r.ok) throw new Error('FIPE ' + r.status);
+    return r.json();
+  }).then(function (data) {
+    var list = Array.isArray(data) ? data : [];
+    listMemory[cacheKey] = list;
+    store.set('ff:list:' + cacheKey, { ts: Date.now(), data: list });
+    return list;
+  });
+}
+
+/* Select com busca digitável (combobox acessível, sem biblioteca). */
+function makeCombo(containerId, inputId, placeholder, onPick) {
+  var box = $('#' + containerId);
+  box.innerHTML =
+    '<input id="' + inputId + '" type="text" autocomplete="off" spellcheck="false" role="combobox" ' +
+      'aria-expanded="false" aria-autocomplete="list" placeholder="' + esc(placeholder) + '" disabled>' +
+    '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+    '<ul class="combo-list" role="listbox" hidden></ul>';
+  var input = $('input', box), list = $('ul', box);
+  var options = [], activeIdx = -1, picked = null;
+  function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); activeIdx = -1; }
+  function render(filter) {
+    var f = norm(filter);
+    var shown = options.filter(function (o) { return !f || norm(o.name).indexOf(f) >= 0; }).slice(0, 90);
+    list.innerHTML = shown.length
+      ? shown.map(function (o, i) {
+          return '<li role="option" data-code="' + esc(o.code) + '" class="' + (i === activeIdx ? 'active' : '') + '">' + esc(o.name) + '</li>';
+        }).join('')
+      : '<li class="none">Nada encontrado para "' + esc(filter) + '"</li>';
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    $$('li[data-code]', list).forEach(function (li) {
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(li.getAttribute('data-code')); });
+    });
+    return shown;
+  }
+  function pick(code) {
+    var found = options.filter(function (o) { return String(o.code) === String(code); })[0];
+    if (!found) return;
+    picked = found;
+    input.value = found.name;
+    close();
+    onPick(found);
+  }
+  input.addEventListener('focus', function () { if (!input.disabled) { input.select(); render(''); } });
+  input.addEventListener('input', function () {
+    if (picked && input.value !== picked.name) { picked = null; onPick(null); }
+    activeIdx = -1;
+    render(input.value);
+  });
+  input.addEventListener('blur', function () { setTimeout(close, 120); });
+  input.addEventListener('keydown', function (e) {
+    var items = $$('li[data-code]', list);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) render(input.value);
+      items = $$('li[data-code]', list);
+      activeIdx = e.key === 'ArrowDown'
+        ? Math.min(items.length - 1, activeIdx + 1)
+        : Math.max(0, activeIdx - 1);
+      items.forEach(function (li, i) { li.classList.toggle('active', i === activeIdx); });
+      if (items[activeIdx]) items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      items = $$('li[data-code]', list);
+      var target = items[activeIdx] || items[0];
+      if (target) pick(target.getAttribute('data-code'));
+    } else if (e.key === 'Escape') { close(); }
+  });
+  return {
+    setOptions: function (opts, ph) {
+      options = opts || []; picked = null; input.value = '';
+      input.disabled = !options.length;
+      input.placeholder = ph || placeholder;
+      close();
+    },
+    setLoading: function (msg) {
+      options = []; picked = null; input.value = '';
+      input.disabled = true; input.placeholder = msg; close();
+    },
+    setValue: function (opt) { if (opt) { picked = opt; input.value = opt.name; } },
+    get: function () { return picked; },
+    input: input
+  };
+}
+
+var brandCombo, modelCombo, yearCombo;
+function manualReady() {
+  var ok = !!(state.brand && state.model && state.year);
+  $('#manual-btn').disabled = !ok || state.loading;
+  $('#manual-hint').textContent = ok
+    ? 'Tudo escolhido. Toque em consultar.'
+    : !state.brand ? 'Comece escolhendo a marca. Dá para digitar para filtrar.'
+    : !state.model ? 'Agora escolha o modelo.'
+    : 'Falta o ano e combustível.';
+}
+function ensureBrands() {
+  if (state.brand && brandCombo && !brandCombo.input.disabled) return;
+  brandCombo.setLoading('Carregando marcas…');
+  fetchList(FIPE_API + '/' + state.type + '/brands', state.type + ':brands')
+    .then(function (brands) {
+      brandCombo.setOptions(brands, 'Digite ou escolha a marca');
+      manualReady();
+    })
+    .catch(function () {
+      brandCombo.setLoading('Não carregou. Toque para tentar de novo');
+      brandCombo.input.disabled = false;
+      brandCombo.input.placeholder = 'Falha ao carregar marcas. Toque aqui para repetir';
+      brandCombo.input.addEventListener('focus', function retry() {
+        brandCombo.input.removeEventListener('focus', retry);
+        ensureBrands();
+      });
+    });
+}
+function loadModels() {
+  state.model = null; state.year = null;
+  yearCombo.setLoading('Escolha o modelo antes');
+  if (!state.brand) { modelCombo.setLoading('Escolha a marca antes'); manualReady(); return; }
+  modelCombo.setLoading('Carregando modelos…');
+  fetchList(FIPE_API + '/' + state.type + '/brands/' + encodeURIComponent(state.brand.code) + '/models',
+            state.type + ':models:' + state.brand.code)
+    .then(function (models) {
+      modelCombo.setOptions(models, 'Digite ou escolha o modelo');
+      manualReady();
+    })
+    .catch(function () { modelCombo.setLoading('Falha ao carregar. Reescolha a marca'); });
+  manualReady();
+}
+function loadYears() {
+  state.year = null;
+  if (!state.brand || !state.model) { yearCombo.setLoading('Escolha o modelo antes'); manualReady(); return; }
+  yearCombo.setLoading('Carregando anos…');
+  fetch(FIPE_API + '/' + state.type + '/brands/' + encodeURIComponent(state.brand.code) +
+        '/models/' + encodeURIComponent(state.model.code) + '/years')
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (years) {
+      yearCombo.setOptions(Array.isArray(years) ? years : [], 'Digite ou escolha o ano');
+      manualReady();
+    })
+    .catch(function () { yearCombo.setLoading('Falha ao carregar anos'); });
+  manualReady();
+}
+function initManual() {
+  brandCombo = makeCombo('brand-combo', 'brand-input', 'Escolha a marca', function (opt) {
+    state.brand = opt; loadModels();
+  });
+  modelCombo = makeCombo('model-combo', 'model-input', 'Escolha o modelo', function (opt) {
+    state.model = opt; loadYears();
+  });
+  yearCombo = makeCombo('year-combo', 'year-input', 'Escolha o ano', function (opt) {
+    state.year = opt; manualReady();
+  });
+  modelCombo.setLoading('Escolha a marca antes');
+  yearCombo.setLoading('Escolha o modelo antes');
+  $$('.seg button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (state.type === btn.getAttribute('data-type')) return;
+      state.type = btn.getAttribute('data-type');
+      $$('.seg button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      state.brand = null; state.model = null; state.year = null;
+      modelCombo.setLoading('Escolha a marca antes');
+      yearCombo.setLoading('Escolha o modelo antes');
+      ensureBrands();
+      manualReady();
+    });
+  });
+  $('#manual-btn').addEventListener('click', function () { searchManual(); });
+}
+function searchManual(prefill) {
+  var sel = prefill || {
+    type: state.type,
+    brandCode: state.brand && state.brand.code, brandName: state.brand && state.brand.name,
+    modelCode: state.model && state.model.code, modelName: state.model && state.model.name,
+    yearCode: state.year && state.year.code, yearName: state.year && state.year.name
+  };
+  if (!sel.brandCode || !sel.modelCode || !sel.yearCode || state.loading) return;
+  state.loading = true;
+  manualReady();
+  clearStatus();
+  $('#result').innerHTML = '';
+  showLoading('manual');
+  fetch(FIPE_API + '/' + sel.type + '/brands/' + encodeURIComponent(sel.brandCode) +
+        '/models/' + encodeURIComponent(sel.modelCode) + '/years/' + encodeURIComponent(sel.yearCode))
+    .then(function (r) { if (!r.ok) throw new Error('FIPE ' + r.status); return r.json(); })
+    .then(function (d) {
+      state.loading = false; manualReady(); clearStatus();
+      renderManualResult(d, sel);
+      track('manual_success');
+    })
+    .catch(function () {
+      state.loading = false; manualReady();
+      $('#status').innerHTML =
+        '<div class="error-box" role="alert"><h3>Não foi possível consultar</h3>' +
+        '<p>A API pública da Tabela FIPE não respondeu agora. Verifique sua internet e tente de novo em instantes.</p>' +
+        '<div class="error-actions"><button type="button" class="btn btn-primary" id="err-manual-retry" ' +
+        'style="min-height:46px;padding:10px 20px">Tentar de novo</button></div></div>';
+      $('#err-manual-retry').addEventListener('click', function () { searchManual(prefill); });
+    });
+}
+function renderManualResult(d, sel) {
+  var title = [d.brand, d.model].filter(Boolean).join(' ') ||
+              [sel.brandName, sel.modelName].filter(Boolean).join(' ');
+  var priceNum = parsePrice(d.price);
+  state.current = {
+    key: 'manual:' + sel.type + ':' + sel.brandCode + ':' + sel.modelCode + ':' + sel.yearCode,
+    kind: 'manual', title: title,
+    subtitle: [d.modelYear ? 'Ano ' + d.modelYear : sel.yearName, d.fuel].filter(Boolean).join(' · '),
+    priceText: priceNum ? fmtBRL(priceNum) : (d.price || ''),
+    priceNum: priceNum, code: d.codeFipe || '', referenceMonth: d.referenceMonth || '',
+    modelYear: d.modelYear, type: sel.type,
+    manual: sel
+  };
+  $('#result').innerHTML = '<div class="result">' +
+    '<section class="card" aria-label="Dados do veículo"><h2>Dados do veículo</h2>' +
+      '<div class="info-grid">' +
+        infoRow('Marca', d.brand || sel.brandName) +
+        infoRow('Modelo', d.model || sel.modelName) +
+        infoRow('Ano/modelo', d.modelYear) +
+        infoRow('Combustível', d.fuel) +
+        infoRow('Tipo', sel.type === 'cars' ? 'Carro' : sel.type === 'motorcycles' ? 'Moto' : 'Caminhão') +
+      '</div></section>' +
+    priceCardHTML({
+      label: 'Valor FIPE', value: d.price || '', model: title,
+      referenceMonth: d.referenceMonth || '', code: d.codeFipe || '', note: ''
+    }) +
+    (d.codeFipe ? historyCardHTML() : '') +
+    ipvaCardHTML(preferredUF('')) +
+  '</div>';
+  bindResultActions();
+  bindIpva(priceNum, d.modelYear);
+  if (d.codeFipe) renderHistory(sel.type, d.codeFipe, d.modelYear);
+  addRecent(state.current);
+  revealAd();
+  $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ============================== recentes e favoritos ============================== */
+function slimItem(c) {
+  return {
+    key: c.key, kind: c.kind, plate: c.plate || '', title: c.title, subtitle: c.subtitle || '',
+    priceText: c.priceText || '', manual: c.manual || null, ts: Date.now()
+  };
+}
+function addRecent(current) {
+  if (!current) return;
+  var list = store.get('ff:recent') || [];
+  list = list.filter(function (i) { return i.key !== current.key; });
+  list.unshift(slimItem(current));
+  store.set('ff:recent', list.slice(0, 8));
+  renderLists();
+}
+function getFavs() { return store.get('ff:favs') || []; }
+function isFavorite(key) { return getFavs().some(function (i) { return i.key === key; }); }
+function toggleFavorite(current) {
+  if (!current) return;
+  var favs = getFavs();
+  if (isFavorite(current.key)) favs = favs.filter(function (i) { return i.key !== current.key; });
+  else { favs.unshift(slimItem(current)); favs = favs.slice(0, 20); }
+  store.set('ff:favs', favs);
+  renderLists();
+}
+function miniItemHTML(item) {
+  return '<li><button type="button" class="mini-item" data-open="' + esc(item.key) + '">' +
+    '<span class="t"><b>' + esc(item.title) + '</b><small>' +
+    esc([item.plate ? 'Placa ' + item.plate : '', item.subtitle].filter(Boolean).join(' · ')) +
+    '</small></span>' +
+    (item.priceText ? '<span class="p">' + esc(item.priceText) + '</span>' : '') +
+    '</button></li>';
+}
+function renderLists() {
+  var recent = store.get('ff:recent') || [];
+  var favs = getFavs();
+  $('#lists').hidden = !recent.length && !favs.length;
+  $('#recent-card').hidden = !recent.length;
+  $('#fav-card').hidden = !favs.length;
+  $('#recent-list').innerHTML = recent.map(miniItemHTML).join('');
+  $('#fav-list').innerHTML = favs.map(miniItemHTML).join('');
+  $$('[data-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-open');
+      var item = recent.concat(favs).filter(function (i) { return i.key === key; })[0];
+      if (item) openSaved(item);
+    });
+  });
+}
+function openSaved(item) {
+  clearStatus();
+  if (item.kind === 'plate' && item.plate) {
+    setTab('plate');
+    $('#plate-input').value = item.plate;
+    renderPlateVisual();
+    searchPlate(false);
+    $('#consulta').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (item.kind === 'manual' && item.manual) {
+    setTab('manual');
+    searchManual(item.manual);
+  }
+}
+$('#clear-recent').addEventListener('click', function () {
+  store.del('ff:recent');
+  renderLists();
+  toast('Recentes apagados.');
+});
+
+/* ============================== anúncio ============================== */
+var adTried = false;
+function revealAd() {
+  var slot = $('#ad-slot');
+  if (!slot || adTried) return;
+  adTried = true;
+  slot.hidden = false;
+  try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+  /* colapsa se não preencher (sem anúncio ou bloqueador) */
+  setTimeout(function () {
+    var ins = $('ins', slot);
+    var filled = ins && (ins.getAttribute('data-ad-status') === 'filled' ||
+                         ins.querySelector('iframe'));
+    if (!filled) slot.hidden = true;
+  }, 5000);
+}
+
+/* ============================== início ============================== */
+initManual();
+renderPlateVisual();
+renderLists();
+warmup(); /* aba de placa abre ativa: já acorda o backend */
+</script>
+</body>
+</html>
