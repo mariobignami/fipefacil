@@ -455,6 +455,7 @@ footer p{margin:6px 0}
   </section>
 </main>
 
+<!-- bambu:seo-tool -->
 <footer>
   <div class="wrap">
     <h2>Família Bambu</h2>
@@ -581,8 +582,8 @@ function setTab(tab) {
   if (tab === 'plate') warmup();
   if (tab === 'manual') ensureBrands();
 }
-$('#tab-plate').addEventListener('click', function () { setTab('plate'); });
-$('#tab-manual').addEventListener('click', function () { setTab('manual'); });
+$('#tab-plate').addEventListener('click', function () { setTab('plate'); bambuPushTool('placa'); });
+$('#tab-manual').addEventListener('click', function () { setTab('manual'); bambuPushTool('manual'); });
 
 /* ============================== placa: visual + entrada ============================== */
 /* Padrão de cada formato: L = letra, N = número, posição a posição.
@@ -1596,10 +1597,32 @@ function revealAd() {
   }, 5000);
 }
 
+/* ---------- páginas por ferramenta (Portal Bambu) ---------- */
+var BAMBU_TOOL_SLUGS={"placa": "tabela-fipe-pela-placa", "manual": "consultar-tabela-fipe", "ipva": "calcular-ipva"};
+var BAMBU_TOOL_TITLES={"placa": "Tabela FIPE pela placa", "manual": "Busca manual FIPE", "ipva": "IPVA estimado"};
+var BAMBU_SLUG_TOOLS={};Object.keys(BAMBU_TOOL_SLUGS).forEach(function(k){BAMBU_SLUG_TOOLS[BAMBU_TOOL_SLUGS[k]]=k;});
+function bambuToolFromUrl(){
+  if(window.__BAMBU_INITIAL_TOOL__&&BAMBU_TOOL_SLUGS[window.__BAMBU_INITIAL_TOOL__])return window.__BAMBU_INITIAL_TOOL__;
+  var m=location.pathname.match(/\/fipe\/([^\/]+)\/?$/);
+  return m&&BAMBU_SLUG_TOOLS[m[1]]?BAMBU_SLUG_TOOLS[m[1]]:null;
+}
+function bambuSetTitle(id){var nome=BAMBU_TOOL_TITLES[id];if(nome)document.title=nome+" online grátis | FipeFácil";}
+function bambuPushTool(id){
+  var slug=BAMBU_TOOL_SLUGS[id];if(!slug)return;
+  if(location.pathname!==("/fipe/"+slug+"/"))history.pushState({bambuTool:id},"","/fipe/"+slug+"/"+location.search);
+  bambuSetTitle(id);
+}
+function bambuOpenTool(id){if(id==='manual'){setTab('manual');return;}setTab('plate');if(id==='ipva'){var u=$('#ipva-uf');var alvo=u?u.closest('section'):$('#consulta');if(alvo)alvo.scrollIntoView({behavior:'smooth',block:'start'});}}
+window.addEventListener("popstate",function(e){
+  var id=(e.state&&e.state.bambuTool)||bambuToolFromUrl();
+  bambuOpenTool(id);
+  if(id)bambuSetTitle(id);
+});
 /* ============================== início ============================== */
 initManual();
 renderPlateVisual();
 renderLists();
+var bambuInitial=bambuToolFromUrl();if(bambuInitial){bambuOpenTool(bambuInitial);bambuSetTitle(bambuInitial);}
 warmup(); /* aba de placa abre ativa: já acorda o backend */
 ensureBrands(); /* pré-carrega as marcas de carros em segundo plano:
                    ao abrir Marca e modelo, a lista já está pronta */
