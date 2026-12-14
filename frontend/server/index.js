@@ -19,13 +19,24 @@ const {
 
 const app = express();
 
-// Origens permitidas (separadas por vírgula). Padrão: GitHub Pages do projeto.
-const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS || 'https://mariobignami.github.io'
-)
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Origens permitidas (separadas por vírgula). As origens oficiais do site
+// são sempre liberadas, mesmo se ALLOWED_ORIGINS no Render estiver antiga:
+// sem isso o navegador bloqueia a resposta (CORS) e o site mostra erro de
+// conexão mesmo com o backend respondendo.
+const officialOrigins = [
+  'https://portalbambu.com.br',
+  'https://www.portalbambu.com.br',
+  'https://mariobignami.github.io',
+];
+const allowedOrigins = [
+  ...new Set([
+    ...officialOrigins,
+    ...(process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ]),
+];
 
 app.use(cors({
   origin(origin, callback) {

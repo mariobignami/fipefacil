@@ -24,9 +24,9 @@ services:
     healthCheckPath: /
     autoDeploy: true
     envVars:
-      # Libera o CORS para o frontend publicado no GitHub Pages.
+      # Libera o CORS para o frontend no domínio oficial e no GitHub Pages.
       - key: ALLOWED_ORIGINS
-        value: https://mariobignami.github.io
+        value: https://portalbambu.com.br,https://www.portalbambu.com.br,https://mariobignami.github.io
       # Endpoint CDP do Browserless. A fonte bloqueia IPs de datacenter, então
       # é obrigatório usar proxy residencial (rota /stealth + proxy=residential):
       #   wss://production-sfo.browserless.io/stealth?token=SEU_TOKEN&emulationOs=windows&proxy=residential&proxySticky=true
