@@ -760,7 +760,7 @@ var ERROR_TEXT = {
   SOURCE_TIMEOUT: ['A fonte demorou demais', 'A consulta passou do tempo limite mesmo após tentar de novo. Tente outra vez em instantes ou busque por marca e modelo.'],
   SOURCE_UNAVAILABLE: ['Fonte da placa fora do ar', 'Não conseguimos falar com a fonte pública da placa agora. Tente de novo em instantes ou busque por marca e modelo.'],
   BROWSER_UNAVAILABLE: ['Servidor de consulta indisponível', 'O servidor que faz a busca pela placa não respondeu. Tente de novo em instantes ou busque por marca e modelo.'],
-  NETWORK_ERROR: ['Sem conexão com o servidor', 'Verifique sua internet e tente de novo. A busca por marca e modelo também está disponível.']
+  NETWORK_ERROR: ['O servidor de consulta não respondeu', 'Ele pode estar acordando agora, isso leva alguns segundos na primeira consulta. Toque em Tentar de novo. A busca por marca e modelo também está disponível.']
 };
 function showError(code, serverMsg, plate) {
   clearInterval(loadTimer);
